@@ -40,6 +40,7 @@ MATE_VERSION = "5.0.0"  # bump together with the git tag + add-on config.yaml at
 
 import diagnostics
 import ec_enrich
+import efftemp_trend
 import elevation_enrich
 import place_lookup
 
@@ -236,6 +237,8 @@ ec_enrich.start_background()
 elevation_enrich.start_background()
 # …and for the addresses of the places recent trips started and ended at (place_lookup).
 place_lookup.start_background()
+# Refresh per-vehicle trend coefficients for the MQTT bridge.
+efftemp_trend.start_background()
 
 
 def _nice(x) -> str:
@@ -1893,7 +1896,7 @@ async def battery_page(request: Request):
     fetches its own — see partials/battery_health.html and partials/battery_vampire.html."""
     vehicle, _ = db_reader.get_vehicle()
     return templates.TemplateResponse(request, "battery.html", _ctx(
-        page="battery", vehicle=vehicle,
+        page="battery", vehicle=vehicle, last_full=db_reader.get_last_full_charge(),
     ))
 
 
