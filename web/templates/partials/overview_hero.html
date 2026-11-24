@@ -11,6 +11,7 @@
 {% set charging = status.charging     if status else none %}
 {% set plug     = status.cable_connected if status and status.cable_connected is not none else none %}
 {% set drv      = (status and is_driving(status)) | default(false, true) %}
+{% set cn_picture = china_market is defined and china_market() %}
 
 {# A quick-command button: pre-render the icon at the call site (Jinja macros don't see imports).
    When `active` (the button reflects the vehicle's CURRENT state — e.g. car unlocked, trunk open)
@@ -40,10 +41,11 @@
 </div>
 {% endmacro %}
 
-<div class="flex flex-col h-full">
+<div class="hero-layout flex flex-col h-full">
 
-  <!-- Image + overlaid status -->
-  <div class="relative flex-1 flex items-center justify-center min-h-[12rem]">
+  {% if not cn_picture %}
+  <div class="relative flex-1 flex items-center justify-center min-h-[12rem]" data-hero-image>
+  {% endif %}
 
     {# Status chips overlaid at the TOP of the car image. ONE absolute flex-wrap row spanning the
        width: the windows/trunk group justifies to the left and the doors chip to the right at normal
@@ -52,7 +54,9 @@
        length, so there's no px breakpoint to maintain (FR/DE/PL labels are longer than IT).
        Safety code mirrors the command buttons: amber = attention (windows open), red = alert (trunk
        open / doors unlocked), green = safe (closed / locked). #}
-    <div class="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-1">
+    <div class="flex flex-wrap items-start justify-between gap-1
+         {% if not cn_picture %}absolute inset-x-0 top-0{% elif wins is not none or trunk or locked is not none %}pb-2{% endif %}"
+         {% if cn_picture %}data-hero-status{% endif %}>
       <div class="flex flex-col items-start gap-1.5 min-w-0 max-w-full">
         {% if wins is not none %}
         <span class="hero-chip max-w-full min-w-0 break-words
@@ -79,6 +83,10 @@
       {% endif %}
     </div>
 
+    {% if cn_picture %}
+    <div class="relative flex-1 flex items-center justify-center min-h-[12rem]" data-hero-image
+         {% if vehicle %}data-model-vehicle="{{ vehicle.id }}" data-model-preview-key="{{ model_preview_key }}"{% endif %}>
+    {% endif %}
     {# Cache-bust the composed car image by the body state that affects it, so the browser re-fetches
        when (and only when) the picture actually changes — the htmx swap alone keeps the same <img>
        URL, which the browser would serve from cache (stale until a manual refresh). #}
@@ -91,7 +99,6 @@
                              status.door_driver_open, status.door_passenger_open,
                              status.door_rear_left_open, status.door_rear_right_open,
                              status.window_fl_open, status.window_rl_open] | join('-')) if status else '' %}
-    {% set cn_picture = china_market is defined and china_market() %}
     {% set car_img = 'api/car-picture?v=' ~ car_img_token ~ ('&vehicle_id=' ~ vehicle.id if cn_picture and vehicle else '') %}
     {# CN already serves a still whole-car render; EU composes the animation alongside it. #}
     {% set animate_picture = status and status.charging and not cn_picture %}
@@ -99,12 +106,13 @@
          {% if animate_picture %}data-live="{{ car_img }}"{% endif %} alt="{{ display_model(vehicle.car_type) if vehicle else 'Vehicle' }}"
          class="max-h-48 w-full object-contain"
          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-    <div class="hidden flex-col items-center justify-center text-slate-600" style="height:12rem">
+    <div class="hero-car-placeholder hidden flex-col items-center justify-center text-slate-600" style="height:12rem">
       {{ ico.mdi('car', 'w-16 h-16') }}
       <span class="text-sm mt-2 text-slate-400">{{ display_model(vehicle.car_type) if vehicle else 'Leapmotor' }}</span>
     </div>
   </div>
 
+  {% if cn_picture %}<div data-hero-footer>{% endif %}
   {# Charge status sits BELOW the car image in normal flow (not absolutely overlaid) so the
      plug/stream/battery animation can never overlap the vehicle — the car PNG fills the image
      box at any card width (object-contain, height-constrained), leaving no room to overlay. #}
@@ -190,4 +198,5 @@
      target #hero-cmd-result by id — htmx resolves it across the partial boundary. #}
   {% endif %}
 
+  {% if cn_picture %}</div>{% endif %}
 </div>

@@ -23,7 +23,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 import crypto
@@ -116,7 +116,7 @@ def audit_response(method, url, status, code):
         log.warning('CN cloud answer could not be recorded')
 
 
-def http_request(method, url, headers, body=None, form=False):
+def http_request(method, url, headers, body=None, form=False, *, zip_limit=0):
     parts = urlsplit(url)
     origin(parts.scheme + '://' + parts.netloc)
     if body is not None and not isinstance(body, bytes):
@@ -127,7 +127,7 @@ def http_request(method, url, headers, body=None, form=False):
         urllib.request.HTTPSHandler(context=ssl.create_default_context()), NoRedirect())
     try:
         with opener.open(request, timeout=25) as response:
-            raw = response.read(2_000_001)
+            raw = response.read((zip_limit or 2_000_000) + 1)
     except urllib.error.HTTPError as exc:
         audit_response(method, url, exc.code, 'http_error')
         if exc.code == 401: raise ChinaAuthRequired('中國區車端登入資料已失效', 401) from None
@@ -135,6 +135,9 @@ def http_request(method, url, headers, body=None, form=False):
     except (OSError, urllib.error.URLError):
         audit_response(method, url, 0, 'transport_error')
         raise ChinaError('中國區服務暫時無法連線，已保留登入資料') from None
+    if zip_limit and len(raw) <= zip_limit and raw.startswith(b'PK\x03\x04'):
+        audit_response(method, url, 200, [0])
+        return raw
     if len(raw) > 2_000_000:
         audit_response(method, url, 200, 'oversized_response')
         raise ChinaError('中國區回應超過大小限制')
@@ -517,6 +520,85 @@ class ChinaAPIClient:
 
     def get_car_picture(self, vehicle):
         return self._car_read('carpicture/key', {'vin': self._vehicle(vehicle).vin}, vehicle)
+
+    def _car_model_request(self, car, endpoint, params, *, zip_limit=0):
+        path = '/carownerservice/v3/api/carpicture/' + endpoint
+
+        def request(host):
+            with self._mutex, self._locked():
+                if not self._restore(): raise ChinaAuthRequired('請以短信驗證碼登入')
+                self._ensure_fresh()
+                def prepare():
+                    session = self._p.session
+                    query = dict(params, deviceID=session.device_id,
+                                 timespan=str(int(time.time() * 1000)),
+                                 nonce=str(secrets.randbelow(9990000) + 10000))
+                    values = dict(query, token=session.token)
+                    query['signStr'] = hashlib.md5(p.sort_and_concat(values).encode()).hexdigest()[8:24]
+                    headers = self._p.build_headers(query)
+                    headers.update(carvin=car.vin, cartype=car.car_type, nonce=query['nonce'])
+                    headers.update({'APPImei': session.device_id, 'APPVersion': headers['version'],
+                                    'APPPlatform': 'Android', 'C-VERSIONS': 'APP',
+                                    'XFX-CDN-VRS': 'v4', 'XFX-CDN-CROSS-NODE': session.token})
+                    return origin(host) + path + '?' + urlencode(query), headers
+                url, headers = prepare()
+                if not zip_limit:
+                    try: return self._p._http('GET', url, headers)
+                    except ChinaAuthRequired:
+                        self._renew()
+                        return self._p._http('GET', *prepare())
+            # Package transfer can take longer than an ordinary read. Release the session lock
+            # once the request is signed so downloading a model doesn't stall polling or commands.
+            result = http_request('GET', url, headers, zip_limit=zip_limit)
+            if isinstance(result, bytes):
+                return result
+            check(result)
+            raise ChinaError('車模資源包格式無效')
+
+        try:
+            return request(p.BASE_URL)
+        except ChinaAuthRequired:
+            raise
+        except ChinaError as error:
+            if error.code == 1023:
+                raise
+            region = self.route_for(car)
+            if region == p.BASE_URL:
+                raise
+            return request(region)
+
+    def get_car_model(self, vehicle):
+        car = self._vehicle(vehicle)
+        return self._car_model_request(car, '3d/key', {
+            'vin': car.vin, 'carvin': car.vin, 'osVersion': '136.0.7103.125'})
+
+    def download_car_model_package(self, vehicle, key, *, limit):
+        return self._car_model_request(self._vehicle(vehicle), 'key/package', {'key': key},
+                                       zip_limit=limit)
+
+    def list_car_model_themes(self, vehicle):
+        car = self._vehicle(vehicle)
+        return self._read(p.BASE_URL, '/carownerservice/v3/api/theme/listThemeList',
+                          {'vin': car.vin}, method='POST', form=False, vin=car.vin)
+
+    @staticmethod
+    def download_car_theme_package(url, *, limit):
+        """Use the official CDN directly, without forwarding any session headers."""
+        parts = urlsplit(url)
+        if (parts.scheme not in ('http', 'https')
+            or parts.netloc != 'lp-carnet.oss-cn-hangzhou.aliyuncs.com'):
+            raise ChinaError('車模主題資源網址無效')
+        https_url = urlunsplit(('https', parts.netloc, parts.path, parts.query, ''))
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+                    urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+        try:
+            with opener.open(https_url, timeout=15) as response:
+                payload = response.read(limit + 1)
+            if len(payload) <= limit:
+                return payload
+        except OSError:
+            pass
+        raise ChinaError('車模主題資源暫時無法讀取')
 
     def download_picture(self, url):
         """Download a CN appearance render without forwarding account credentials to the CDN."""

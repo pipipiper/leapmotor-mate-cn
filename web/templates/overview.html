@@ -26,6 +26,40 @@
      popup fires and the hidden cooldown can't be tripped. Dimmed so it reads as "wait". The ⏳ overlay is
      a sibling (not a <button>), so it stays fully visible. */
   #hero-cmds.cmds-busy button{pointer-events:none;opacity:.45}
+  #hero-card [data-model-mode][aria-pressed="true"]{background:rgba(20,184,166,.18);color:#99f6e4}
+  #hero-card [data-model-mode]:disabled{cursor:wait}
+  #hero-card [data-model-mode][aria-pressed="false"]:disabled{opacity:.6}
+  #hero-card [data-model-controls]{position:relative;container-type:inline-size}
+  #hero-card [data-model-expand]{position:absolute;inset-block-start:0;inset-inline-start:0}
+  #hero-card [data-model-appearance] summary{position:absolute;inset-block-start:0;inset-inline-end:0;list-style:none}
+  #hero-card [data-model-appearance] summary::-webkit-details-marker{display:none}
+  #hero-card [data-model-appearance-label]{display:none}
+  @container (min-width:22rem) {
+    #hero-card [data-model-appearance-label]{display:inline}
+  }
+  @container (max-width:10rem) {
+    #hero-card [data-model-expand]{inset-block-start:auto;inset-block-end:0}
+    #hero-card [data-model-appearance] summary{position:static;margin-inline-start:auto}
+  }
+  /* Share the image row with the persistent iframe so both fill the space above the commands. */
+  #hero-card [data-model-stage]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(12rem,1fr) auto}
+  #hero-card [data-model-stage] :is(#hero-body,.hero-layout){display:contents}
+  #hero-card [data-hero-status]{grid-area:1/1}
+  #hero-card [data-model-stage] :is([data-hero-image],[data-model-viewport]){grid-area:2/1}
+  #hero-card [data-model-stage] [data-hero-footer]{grid-area:3/1}
+  #hero-card [data-model-viewport]{position:relative;inset:auto;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:inherit;pointer-events:none;overflow:hidden;border-radius:.5rem}
+  #hero-card [data-model-viewport]:modal{position:fixed;inset:0;margin:auto;width:min(68vw,64rem);height:min(55dvh,42rem);border:1px solid #334155;background:#1e293b;pointer-events:auto}
+  #hero-card [data-model-viewport]::backdrop{background:rgb(2 6 23 / 70%)}
+  #hero-card [data-model-collapse]{display:none}
+  #hero-card [data-model-viewport]:modal [data-model-collapse]{position:absolute;inset-block-start:.75rem;inset-inline-end:.75rem;z-index:1;display:grid;place-items:center}
+  @media (max-width:640px) {
+    #hero-card [data-model-viewport]:modal{width:calc(100vw - 1.5rem)}
+  }
+  #hero-card [data-model-viewport] iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;opacity:0}
+  #hero-card [data-model-viewport] iframe[data-model-ready]{visibility:hidden}
+  #hero-card.model-ready [data-model-viewport] iframe[data-model-ready]{visibility:visible;opacity:1;pointer-events:auto}
+  #hero-card:is(.model-ready,.model-preview) [data-model-vehicle] > :is(img, .hero-car-placeholder){visibility:hidden}
+  #hero-card [data-model-preview]{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 </style>
 <div class="mb-4 sm:mb-6">
   <div>
@@ -41,14 +75,14 @@
   <div class="card"
        id="status-card"
        hx-get="api/status-card"
-       hx-trigger="load, every 30s"
+       hx-trigger="load, every 30s, mate-overview-refresh from:body"
        hx-on::before-swap="const details = this.querySelector('details'); if (details) this.dataset.detailsOpen = details.open"
        hx-on::after-swap="const details = this.querySelector('details'); if (details) details.open = this.dataset.detailsOpen === 'true' || (this.dataset.detailsOpen === undefined && matchMedia('(min-width: 768px)').matches)"
        hx-swap="innerHTML">
     {% include "partials/status_card.html" %}
   </div>
   {% if data_link %}
-  <div id="link-pill" class="mt-3" hx-get="api/link-pill" hx-trigger="every 30s" hx-swap="innerHTML"
+  <div id="link-pill" class="mt-3" hx-get="api/link-pill" hx-trigger="every 30s, mate-overview-refresh from:body" hx-swap="innerHTML"
        hx-on::before-swap="this.dataset.detailsOpen = !!this.querySelector('details[open]')"
        hx-on::after-swap="const details = this.querySelector('details'); if (details) details.open = this.dataset.detailsOpen === 'true'">
     {% include "partials/link_pill.html" %}
@@ -59,15 +93,80 @@
   <!-- Vehicle hero: image + live status overlaid + quick commands (+ charging animation).
        Auto-refreshes every 30s so the chips and toggle states stay current. Replaces the old
        plain picture card; content lives in partials/overview_hero.html. -->
-  <div class="card md:col-span-1 lg:col-span-1 flex flex-col min-h-64" id="hero-card">
+  {% set car_model_switch = china_market is defined and china_market() %}
+  <div class="card md:col-span-1 lg:col-span-1 flex flex-col min-h-64" id="hero-card"{% if car_model_switch %} data-car-model{% endif %}>
+    {% if car_model_switch %}
+    <div data-model-controls {% if not vehicle %}hidden{% endif %} class="mb-2">
+      <button type="button" data-model-expand hidden aria-haspopup="dialog" aria-controls="hero-model-viewport"
+              aria-label="{{ t('hero_model_expand') }}" title="{{ t('hero_model_expand') }}"
+              class="h-9 w-9 rounded-md border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto">
+          <path d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/>
+        </svg>
+      </button>
+      <div class="flex flex-col items-center gap-1 text-center">
+        <div role="group" aria-label="{{ t('hero_model_view') }}" class="inline-flex shrink-0 rounded-lg border border-slate-700 p-0.5">
+          <button type="button" data-model-mode="2d" aria-pressed="true" class="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-300">2D</button>
+          <button type="button" data-model-mode="3d" aria-pressed="false" class="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-300">3D</button>
+        </div>
+        <span data-model-status role="status" class="text-xs text-slate-400"
+              data-loading="{{ t('hero_model_loading') }}" data-failed="{{ t('hero_model_failed') }}"
+              data-appearance-failed="{{ t('hero_model_appearance_failed') }}"
+              data-viewer-title="{{ t('hero_model_view') }}"></span>
+      </div>
+      <details data-model-appearance hidden>
+        <summary aria-label="{{ t('hero_model_appearance') }}" title="{{ t('hero_model_appearance') }}"
+                 class="flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-md border border-slate-700 px-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span class="text-base leading-none" aria-hidden="true">⚙</span>
+          <span data-model-appearance-label>{{ t('hero_model_appearance') }}</span>
+        </summary>
+        <form data-model-form class="mt-2 rounded-lg border border-slate-700 bg-slate-900/60 p-2">
+          <fieldset class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label data-model-variant-label class="min-w-0 text-xs text-slate-300">
+              {{ t('hero_model_variant') }}
+              <select name="variant" data-default="{{ t('hero_model_original') }}" class="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"></select>
+            </label>
+            <label data-model-paint-label class="min-w-0 text-xs text-slate-300">
+              {{ t('hero_model_paint') }}
+              <select name="paint" data-default="{{ t('hero_model_default_paint') }}" class="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"></select>
+            </label>
+            <label class="min-w-0 text-xs text-slate-300 sm:col-span-2">
+              {{ t('hero_model_background') }}
+              <select name="background" data-transparent="{{ t('hero_model_background_transparent') }}"
+                      data-daytime="{{ t('hero_model_background_daytime') }}" data-night="{{ t('hero_model_background_night') }}"
+                      class="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"></select>
+            </label>
+            <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <button type="submit" class="rounded-md bg-teal-500/20 px-2.5 py-1.5 text-xs font-semibold text-teal-200 hover:bg-teal-500/30">{{ t('hero_model_apply') }}</button>
+              <button type="reset" class="rounded-md px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800">{{ t('hero_model_reset') }}</button>
+            </div>
+          </fieldset>
+        </form>
+      </details>
+    </div>
+    <div data-model-stage class="flex-1">
+    {% endif %}
     {# Only #hero-body is swapped on refresh. The command-feedback line + readiness indicator below it
        live OUTSIDE the swap, so a refresh never re-renders them — that flash of the server's default
        green "ready" is exactly what used to flicker, and the swap is what detached the ⏳. They stay
        visually inside the card, right under the buttons. #}
     <div id="hero-body" class="flex-1 flex flex-col"
-         hx-get="api/overview-hero" hx-trigger="every 30s" hx-swap="innerHTML">
+         hx-get="api/overview-hero" hx-trigger="every 30s, mate-overview-refresh from:body" hx-swap="innerHTML">
       {% include "partials/overview_hero.html" %}
     </div>
+    {% if car_model_switch %}
+      <dialog data-model-viewport id="hero-model-viewport" open role="presentation" aria-label="{{ t('hero_model_view') }}">
+        <img data-model-preview hidden alt="">
+        <button type="button" data-model-collapse autofocus aria-label="{{ t('hero_model_collapse') }}"
+                title="{{ t('hero_model_collapse') }}"
+                class="h-10 w-10 rounded-md border border-slate-600 bg-slate-900/80 text-xl text-slate-100 hover:bg-slate-800">
+          <span aria-hidden="true">×</span>
+        </button>
+      </dialog>
+    </div>
+    <script src="static/car-model.js" defer></script>
+    {% endif %}
     <div id="hero-cmd-result" class="text-center text-[11px] mt-2 min-h-[14px]"></div>
     {% with receipt_layout = 'mt-2' %}{% include "partials/command_receipt.html" %}{% endwith %}
     <div id="cmd-ready" class="text-center text-[10px] mt-0.5 text-emerald-400">{{ t('cmd_ready') }}</div>
@@ -147,22 +246,22 @@
        which models lack it; the data decides. Read-only (needs P + device). #}
     {% if v2l %}
     <div class="mt-4 pt-4 border-t border-slate-700/60 space-y-2.5"
-         hx-get="api/v2l-card" hx-trigger="load, every {{ poll_driving_default|default(6) }}s" hx-swap="innerHTML">
+         hx-get="api/v2l-card" hx-trigger="load, every {{ poll_driving_default|default(6) }}s, mate-overview-refresh from:body" hx-swap="innerHTML">
       {% include "partials/v2l_card.html" %}
     </div>
     {% endif %}
   </div>
 
   <!-- Map (last known position) -->
-  <div class="card md:col-span-1 lg:col-span-1 min-h-64">
+  <div class="card md:col-span-1 lg:col-span-1 min-h-64 flex flex-col">
     <link rel="stylesheet" href="static/vendor/leaflet/leaflet.css"/>
     <script src="static/vendor/leaflet/leaflet.js"></script>
     <script src="static/trip-track.js"></script>
-    <div id="map-box"{% if last_position.lat is none %} style="display:none"{% endif %}>
+    <div id="map-box" class="flex flex-1 flex-col"{% if last_position.lat is none %} style="display:none"{% endif %}>
       {# The heading, not a popup on the map, says how old the position is: a popup covered the
          map above the car and was cut off near an edge. The car's name is at the top of the page. #}
       <div class="stat-label mb-3">{{ t('last_position') }} <span id="map-when" class="normal-case whitespace-nowrap">{% if last_position.ago %}({{ last_position.ago }}){% endif %}</span></div>
-      <div id="map" class="w-full rounded-lg" style="height:280px"></div>
+      <div id="map" class="w-full flex-1 min-h-[280px] rounded-lg"></div>
     </div>
     <div id="map-empty"{% if last_position.lat is not none %} style="display:none"{% endif %}>
       <div class="flex items-center justify-center h-64 text-slate-500">
@@ -197,9 +296,16 @@
         const box = document.getElementById('map-box');
         const empty = document.getElementById('map-empty');
         const when = document.getElementById('map-when');
+        const canvas = document.getElementById('map');
         let map = null, marker = null, refreshS = null, timer = null, busy = false;
         let track = null, trackKey = null;   // the route drawn, and the key the server gave it
         let gesture = false, follow = false;   // the owner is moving the map; a car move waits for it
+        const resize = new ResizeObserver(() => {
+          if (map && canvas.clientWidth && canvas.clientHeight) {
+            map.invalidateSize({debounceMoveend: true});
+          }
+        });
+        resize.observe(canvas);
 
         function show(pos) {
           if (pos === null || typeof pos !== 'object') return;   // not a reply: as if the poll failed
@@ -284,6 +390,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden) refresh();
         });
+        document.body.addEventListener('mate-overview-refresh', refresh);
         show({{ last_position | tojson }});
         schedule();
       })();

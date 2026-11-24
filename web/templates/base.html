@@ -333,7 +333,7 @@
       {% if vehicle %}
       <button type="button" title="{{ t('refresh_help') }}" aria-label="{{ t('refresh_now') }}"
               class="p-2 text-lg leading-none text-slate-300 hover:text-white focus:outline-none disabled:opacity-40"
-              hx-post="api/refresh" hx-swap="none" hx-disabled-elt="this">
+              hx-post="api/refresh{% if page == 'overview' %}?overview=1{% endif %}" hx-swap="none" hx-disabled-elt="this">
         <span class="htmx-indicator">⏳</span><span>🔄</span>
       </button>
       {% endif %}
@@ -383,7 +383,7 @@
         {% endif %}
         <button type="button" title="{{ t('refresh_help') }}"
                 class="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-brand hover:text-white disabled:opacity-50"
-                hx-post="api/refresh" hx-swap="none" hx-disabled-elt="this">
+                hx-post="api/refresh{% if page == 'overview' %}?overview=1{% endif %}" hx-swap="none" hx-disabled-elt="this">
           <span class="htmx-indicator">⏳</span><span>🔄 {{ t('refresh_now') }}</span>
         </button>
       </div>

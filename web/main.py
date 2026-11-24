@@ -26,6 +26,7 @@ from fastapi.concurrency import run_in_threadpool
 sys.path.insert(0, str(Path(__file__).parent))
 import db_reader
 import capability_profile
+import cn_car_model
 import command_client
 import car_image
 import i18n
@@ -507,6 +508,10 @@ async def setup_check(request: Request, call_next):
     # Always-public: static assets, the liveness probe, and the login page/handler.
     if path.startswith("/static/") or path == "/healthz" or path.startswith("/login"):
         return await call_next(request)
+    # The sandboxed 3D frame has an opaque origin and cannot use Mate's session cookie.
+    # Only the package GETs accept the short-lived ticket issued by the authenticated route.
+    if request.method == "GET" and path.startswith(cn_car_model.ASSET_PREFIX):
+        return await call_next(request)
     # Optional standalone auth (no-op as an add-on behind HA ingress). Applies to
     # everything else — including /setup and /api — so nothing is reachable unauthenticated.
     if auth.enabled() and not auth.valid(request.cookies.get(auth.COOKIE, "")):
@@ -854,6 +859,7 @@ async def overview(request: Request):
         last_charge=charges[0] if charges else None,
         v2l=db_reader.get_v2l_status(),
         charge_limit=db_reader.configured_charge_limit((vehicle or {}).get("vin") or ""),
+        model_preview_key=cn_car_model.preview_key(vehicle, db_reader.get_account_user),
         car_resp=db_reader.command_responsiveness(),
         battery_price=db_reader.current_blended_price(),   # #200 — must match /api/status-card
         data_link=db_reader.data_link(status),
@@ -974,9 +980,13 @@ def _trips_calendar_ctx(year: int, month: int, open_day: int = 0, open_to: int =
         # context, so it is swapped together with the grid when the month buttons are used.
         "offline": db_reader.offline_gaps_summary(year, month),
     }
+    current_month = (year, month) == (today.year, today.month)
+    if not open_day and current_month:
+        open_day = today.day
     if open_day:
         open_day, open_to = _day_span(year, month, open_day, open_to)
-    if open_day and any(d in cal["days"] for d in range(open_day, open_to + 1)):
+    if open_day and ((current_month and open_day <= today.day <= open_to)
+                     or any(d in cal["days"] for d in range(open_day, open_to + 1))):
         ctx["open_day"] = open_day     # so the grid can ring the days the drawer is showing
         ctx["open_to"] = open_to
         # The drawer's own endpoint builds the same context, so both paths print the same heading.
@@ -4093,6 +4103,7 @@ async def account_logout(request: Request):
         with connect() as cn_db:
             cn_db.execute("DELETE FROM settings WHERE key='cn_shared_session' OR key LIKE 'cn_pending_%' OR key LIKE 'cn_capabilities_%' OR key LIKE 'leapmotor_pin_%'")
         command_client.clear_car_picture_cache()
+        cn_car_model.cache.clear()
     db_reader.set_setting("leapmotor_user", "")
     db_reader.set_secret("leapmotor_pass", "")
     for v in db_reader.get_vehicles():
@@ -4122,6 +4133,7 @@ async def account_factory_reset(request: Request):
     db_reader.set_setting("setup_complete", "0")        # gate open immediately; poller wipes the rest
     command_client._session._reset()
     command_client.clear_car_picture_cache()
+    cn_car_model.cache.clear()
     # Drop the cached car-picture artifacts (on disk, not in the DB) so the next account starts clean.
     for p in (_car_picture_pkg_path(), _car_picture_cache_path()):
         try:
@@ -4490,11 +4502,12 @@ async def overview_hero(request: Request):
     vehicle, _ = db_reader.get_vehicle()
     return templates.TemplateResponse(request, "partials/overview_hero.html", _ctx(
         status=status, vehicle=vehicle, charge_limit=db_reader.configured_charge_limit((vehicle or {}).get("vin") or ""),
+        model_preview_key=cn_car_model.preview_key(vehicle, db_reader.get_account_user),
     ))
 
 
 @app.post("/api/refresh", response_class=HTMLResponse)
-async def refresh_now(request: Request):
+async def refresh_now(request: Request, overview: bool = False):
     """On-demand status pull from the Leapmotor cloud (like kerniger's 'Refresh data' button): fetch
     the car's current state RIGHT NOW instead of waiting for the next ~30s poll, then re-render the
     status card. Mate still reads PASSIVELY, so this won't wake a sleeping car — it only skips the
@@ -4506,7 +4519,9 @@ async def refresh_now(request: Request):
         None, lambda: command_client.get_fresh_signals(vin))
     if signals:
         db_reader.save_fresh_signals(signals, vin)
-    # Global button (sidebar) → reload the current page so the fresh state shows wherever the user is.
+    if overview:
+        # The live panels can adopt the new reading without replacing the 3D iframe.
+        return Response(status_code=200, headers={"HX-Trigger": "mate-overview-refresh"})
     return Response(status_code=200, headers={"HX-Refresh": "true"})
 
 
@@ -5394,6 +5409,77 @@ def _download_car_picture_package(pkg_path: str) -> bytes | None:
         _car_image_memo.clear()
         car_image.clear_cache()
     return pkg
+
+
+@app.post("/api/car-model/{vehicle_id}")
+def open_car_model(vehicle_id: int):
+    from api_backend import is_china
+
+    if is_china():
+        account = db_reader.get_account_user()
+        vin = next((car.get("vin") for car in db_reader.get_vehicles()
+                    if car["id"] == vehicle_id), None)
+        if account and vin:
+            ticket = cn_car_model.cache.open(account, vin)
+            if ticket and account == db_reader.get_account_user():
+                package = cn_car_model.cache.find(account, ticket)
+                if package:
+                    return JSONResponse({"ticket": ticket, "variants": package.choices(),
+                                         "backgrounds": package.backgrounds,
+                                         "backgroundLabels": {key: theme.label for key, theme in package.themes.items()}},
+                                        headers={"Cache-Control": "no-store"})
+    return Response(status_code=404, headers={"Cache-Control": "no-store"})
+
+
+@app.get(cn_car_model.ASSET_PREFIX + "{ticket}/{asset:path}")
+def car_model_asset(request: Request, ticket: str, asset: str, origin: str = "",
+                    variant: str = "", paint: int | None = None, background: str = "transparent"):
+    from api_backend import is_china
+    from zipfile import BadZipFile
+
+    if not is_china() or not re.fullmatch(r"[A-Za-z0-9_-]{32}", ticket):
+        return Response(status_code=404)
+    package = cn_car_model.cache.find(db_reader.get_account_user(), ticket)
+    if not package:
+        return Response(status_code=404)
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Access-Control-Allow-Origin": "null",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+    }
+    if asset != "index.html":
+        try:
+            result = package.read_asset(asset, request.headers.get("if-none-match", ""))
+        except (BadZipFile, OSError, RuntimeError, ValueError):
+            result = None
+        if result is None:
+            return Response(status_code=404)
+        content, mime, etag = result
+        headers.update({"Cache-Control": "private, no-cache", "ETag": etag})
+        if content is None:
+            return Response(status_code=304, headers=headers)
+        return Response(content=content, media_type=mime, headers=headers)
+    content = package.render(variant, paint, background)
+    if content is None:
+        return Response(status_code=404)
+    prefix = request.headers.get("x-ingress-path", "").rstrip("/")
+    if (not re.fullmatch(r"https?://(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]{1,5})?", origin)
+        or not re.fullmatch(r"(?:/[a-zA-Z0-9_-]+)*", prefix)):
+        return Response(status_code=400)
+    source = origin + prefix + cn_car_model.ASSET_PREFIX + ticket + "/"
+    frame_policy = security.security_headers()
+    ancestors = frame_policy["Content-Security-Policy"].removeprefix("frame-ancestors ")
+    if ancestors == "'none'":
+        ancestors = ""
+        headers["X-Frame-Options"] = "SAMEORIGIN"
+    headers["Content-Security-Policy"] = (
+        f"sandbox allow-scripts; frame-ancestors 'self' {ancestors}; default-src 'none'; "
+        f"script-src {source} 'unsafe-inline' 'unsafe-eval'; connect-src {source}; "
+        f"style-src {source} 'unsafe-inline'; img-src {source} data: blob:; "
+        f"font-src {source} data:; worker-src {source} blob:; base-uri 'none'; form-action 'none'"
+    )
+    return Response(content=content, media_type="text/html; charset=utf-8", headers=headers)
 
 
 @app.get("/api/car-picture")

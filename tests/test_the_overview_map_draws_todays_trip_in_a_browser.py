@@ -92,3 +92,27 @@ def test_an_unchanged_route_is_not_drawn_again(page):
     page.wait_for_timeout(200)
     assert page.evaluate(f"window.route.isConnected && {_ROUTE} === window.route")
     assert page.errors == []
+
+
+def test_the_map_fills_the_grid_card_inside_its_padding(page):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.locator("#map").evaluate("""map => {
+      map.closest('.card').nextElementSibling.style.minHeight = '540px';
+    }""")
+    dimensions = page.locator("#map").evaluate("""map => {
+      const card = map.closest('.card');
+      const box = card.getBoundingClientRect();
+      const area = map.getBoundingClientRect();
+      const css = getComputedStyle(card);
+      return {
+        height: area.height,
+        left: area.left - box.left - parseFloat(css.borderLeftWidth),
+        right: box.right - area.right - parseFloat(css.borderRightWidth),
+        bottom: box.bottom - area.bottom - parseFloat(css.borderBottomWidth),
+        padding: parseFloat(css.paddingBottom),
+      };
+    }""")
+    assert dimensions["height"] > 280
+    assert dimensions["padding"] > 0
+    for side in ("left", "right", "bottom"):
+        assert dimensions[side] == pytest.approx(dimensions["padding"], abs=1)

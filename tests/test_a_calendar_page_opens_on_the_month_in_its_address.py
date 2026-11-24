@@ -5,6 +5,7 @@ A ?highlight= link names one trip or charge and opens on that one's month instea
 asks for the same month, or it would swap today's back in.
 """
 import re
+from datetime import date
 
 import db as D
 import db_reader
@@ -69,3 +70,19 @@ def test_a_month_that_is_not_one_opens_today(client, month):
 @pytest.mark.parametrize("page", ["trips", "charges"])
 def test_a_highlight_link_opens_on_its_own_month(client, page):
     assert _opens_on(client, page, month="2026-07", highlight=1) == ("2026-03", "2026-03")
+
+
+@pytest.mark.parametrize("day, has_trip", [(5, True), (6, False)])
+def test_trips_select_today_on_first_paint_and_after_the_htmx_load(client, monkeypatch, day, has_trip):
+    monkeypatch.setattr(db_reader, "today_local", lambda: date(2026, 3, day))
+    first_paint = client.get("/trips").text
+    swapped = client.get("/api/trips/calendar", params={"year": 2026, "month": 3}).text
+    for html in (first_paint, swapped):
+        assert re.findall(r'<button type="button" data-selected data-day="(\d+)"', html) == [str(day)]
+        drawer = html.split('id="trips-day-drawer"', 1)[1]
+        assert f"{day:02} Mar 2026" in drawer
+        assert ('data-trip-id="1"' in drawer) == has_trip
+        assert ("No trips recorded yet" in drawer) == (not has_trip)
+
+    other_month = client.get("/trips", params={"month": "2026-07"}).text
+    assert not re.search(r'data-selected data-day="\d+"', other_month)

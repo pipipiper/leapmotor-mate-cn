@@ -96,24 +96,25 @@
         <div></div>
         {% else %}
         {% set is_today = (year == today.year and month == today.month and cell.day == today.day) %}
-        {# the day the drawer below is showing, when the server already knows it: a ?highlight= link,
-           or a reload that carried the choice back (see the calendar script in base.html) #}
+        {# The drawer defaults to today. A highlight link or a saved selection can open another day. #}
         {% set is_open = (open_day is defined and open_day and open_day <= cell.day <= open_to) %}
-        {% if cell.count %}
+        {% if cell.count or is_today %}
         <button type="button"{% if is_open %} data-selected{% endif %} data-day="{{ cell.day }}"
                 hx-get="api/trips/calendar/day?year={{ year }}&month={{ month }}&day={{ cell.day }}"
                 hx-target="#trips-day-drawer" hx-swap="innerHTML" hx-sync="#trips-day-drawer:replace"
                 class="cal-day min-h-[48px] sm:min-h-14 lg:min-h-16 py-1 rounded-lg border flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:border-brand transition-colors"
                 style="background:#0f172a;border-color:{% if is_today %}#fbbf24{% else %}#1e293b{% endif %}">
           <span class="text-[11px] sm:text-sm {% if is_today %}text-yellow-400 font-bold{% else %}text-slate-300{% endif %}">{{ cell.day }}</span>
+          {% if cell.count %}
           <span class="text-[9px] sm:text-xs text-white font-semibold leading-none">{{ cell.km | dist(0) }}</span>
           <span class="text-[8px] sm:text-[10px] text-slate-400 leading-none">{{ cell.count - (cell.cloud_zero_count or 0) }}🚗</span>
           {% if cell.cloud_zero_count %}<span class="text-[8px] sm:text-[10px] text-slate-500" title="{{ t('cloud_zero_segments') }}">+{{ cell.cloud_zero_count }} cloud</span>{% endif %}
+          {% endif %}
         </button>
         {% else %}
         <div data-day="{{ cell.day }}" class="min-h-[48px] sm:min-h-14 lg:min-h-16 rounded-lg flex items-center justify-center"
-             style="background:#0a1220;border:1px solid {% if is_today %}#fbbf2455{% else %}#111c2e{% endif %}">
-          <span class="text-[11px] sm:text-sm {% if is_today %}text-yellow-400 font-bold{% else %}text-slate-600{% endif %}">{{ cell.day }}</span>
+             style="background:#0a1220;border:1px solid #111c2e">
+          <span class="text-[11px] sm:text-sm text-slate-600">{{ cell.day }}</span>
         </div>
         {% endif %}
         {% endif %}
