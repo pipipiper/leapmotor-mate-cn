@@ -19,6 +19,25 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   SoC still rejects the frame, and numbered placeholders in named-SoC frames remain untrusted.
 - **Overlapping car-picture refreshes publish complete packages.** Background and manual EU refreshes
   use separate staging files; a failed replacement keeps the existing package and removes its staging file.
+
+## [5.4.2] — 2026-12-01
+
+See [the notes](docs/releases/v5.4.2.md).
+
+- **A drive the car sends again hours later is not a second drive.** Behind a frozen frame the car can
+  send a drive's readings late, each stamped with the time it was sent: Mate built a new drive at the
+  wrong time while the Leapmotor cloud history held the real one. The two now become one drive, at the
+  history's times, with the route, odometer and battery of the readings.
+
+## [5.4.1] — 2026-11-27
+
+See [the notes](docs/releases/v5.4.1.md).
+
+- **A form Mate refuses says why, in the form** ([#501](https://github.com/ProtossBlaster/leapmotor-mate/issues/501), @matttiaromano).
+  *Correct the times* with a wider span, an *Edit* of a typed-in charge with a missing value and the other
+  forms that refuse a value showed only *This part could not be loaded. (400)* with a *Retry* that sent the
+  same values again. The reason now appears in red under the form.
+
 ## [5.4.0] — 2026-11-26
 
 See [the notes](docs/releases/v5.4.0.md).

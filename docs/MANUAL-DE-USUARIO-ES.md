@@ -1,8 +1,23 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.4.0 · **Idioma:** Español
+> **Versión de Mate:** v5.4.2 · **Idioma:** Español
 
-## Novedades de la versión 5.4.0
+## Novedades de la versión 5.4.2
+
+**Un viaje que el coche reenvía más tarde aparece una sola vez.** A veces, tras horas sin noticias, el
+coche envía de golpe las lecturas de un viaje ya hecho, cada una con la hora en que la envía. Mate
+mostraba ese viaje una segunda vez, a la hora equivocada. Cuando el historial de la nube de Leapmotor
+tiene el mismo viaje, los dos se convierten en uno: las horas del historial, y el recorrido, el
+cuentakilómetros y la batería de las lecturas.
+
+### Novedades de la versión 5.4.1
+
+**Un formulario rechazado dice por qué.** Cuando Mate rechaza un formulario — *Corregir las horas* con un
+intervalo más amplio, *Editar* una carga introducida a mano con un valor que falta, y los demás — el motivo
+aparece en rojo bajo el formulario, en lugar de *Esta parte no se ha podido cargar. (400)* (gracias a
+@matttiaromano).
+
+### Novedades de la versión 5.4.0
 
 **Los horarios de una carga recuperada se pueden corregir.** Una carga *✨ detectada sola*
 empieza y termina en las dos lecturas entre las que Mate la vio. *✏️ Corregir las horas* mueve el

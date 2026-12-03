@@ -1,8 +1,23 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.4.0 · **Langue :** Français
+> **Version de Mate :** v5.4.2 · **Langue :** Français
 
-## Nouveautés de la version 5.4.0
+## Nouveautés de la version 5.4.2
+
+**Un trajet que la voiture renvoie plus tard n'apparaît qu'une fois.** Parfois, après des heures sans
+nouvelles, la voiture envoie d'un coup les relevés d'un trajet déjà fait, chacun avec l'heure à laquelle
+elle l'envoie. Mate affichait ce trajet une seconde fois, à la mauvaise heure. Quand l'historique du
+cloud Leapmotor a le même trajet, les deux n'en font plus qu'un : les heures de l'historique, et le
+parcours, le compteur et la batterie des relevés.
+
+### Nouveautés de la version 5.4.1
+
+**Un formulaire refusé dit pourquoi.** Quand Mate refuse un formulaire — *Corriger les heures* avec un
+intervalle plus large, *Modifier* une recharge saisie à la main avec une valeur manquante, et les autres —
+la raison apparaît en rouge sous le formulaire, au lieu de *Cette partie n'a pas pu être chargée. (400)*
+(merci à @matttiaromano).
+
+### Nouveautés de la version 5.4.0
 
 **Les horaires d'une recharge récupérée peuvent être corrigés.** Une recharge *✨ détectée
 automatiquement* commence et finit aux deux relevés entre lesquels Mate l'a vue. *✏️ Corriger les
