@@ -23,7 +23,7 @@ docker compose up -d --build
 
 此分支须用源码构建，上游公共镜像与桌面发行包没有中国区适配器。
 
-中国区上游的 [v5.4.0 同步与数据升级验证](docs/upstream-sync/2026-11-27-review.md)。
+当前同步至国际版 v5.4.2。中国区上游提供 [v5.4.0 同步与数据升级验证](docs/upstream-sync/2026-11-27-review.md)。
 
 ## 上游国际版参考
 

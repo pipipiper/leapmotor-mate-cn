@@ -15,14 +15,11 @@ told apart by the last condition: between them the odometer moved.
 They become one: the record's number and times, the frames' route, odometer, battery and
 kilometres, every point moved back by the gap between the two starts. Either may arrive first.
 """
-import json
 import sqlite3
 
 import pytest
 
 import schema  # poller/ is on sys.path via tests/conftest.py
-import mate_api  # noqa: F401  (puts the cloud runtime on the path)
-import migrate_cloud_trips
 import replayed_trips
 
 VIN = "LVIN0000000000001"
@@ -32,20 +29,12 @@ BACK = ("2026-12-01T17:13:38+00:00", "2026-12-01T18:22:04+00:00", 8.0)
 HOME, AWAY = (45.443413, 9.124849), (45.475582, 9.145173)
 
 
-def _ms(iso):
-    from datetime import datetime
-    return int(datetime.fromisoformat(iso).timestamp() * 1000)
-
-
 @pytest.fixture
 def db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     schema.ensure_schema(conn)
     conn.execute("INSERT INTO vehicles (id, vin, car_type) VALUES (1, ?, 'B10')", (VIN,))
-    conn.execute("CREATE TABLE IF NOT EXISTS api_lab_cloud_history_records (kind TEXT NOT NULL,"
-                 " record_sha256 TEXT NOT NULL, source TEXT NOT NULL, imported_at TEXT NOT NULL,"
-                 " payload_json TEXT NOT NULL, PRIMARY KEY(kind, record_sha256))")
     # The car parked at home on 7562 km since the evening before; the frame froze at 14:23.
     for at in ("2026-12-01T13:23:05+00:00", "2026-12-01T16:00:00+00:00", "2026-12-01T18:12:00+00:00"):
         conn.execute("INSERT INTO positions (vehicle_id, recorded_at, latitude, longitude, odometer_km,"
@@ -57,13 +46,17 @@ def db():
 
 def _cloud(db, trip):
     start, end, km = trip
-    payload = {"vin": VIN, "routeStartTs": _ms(start), "routeEndTs": _ms(end), "totalMileage": km,
-               "totalEnergy": 1.3, "maxSpeed": 79, "zone": "UTC+1"}
-    db.execute("INSERT INTO api_lab_cloud_history_records VALUES ('mileage', ?, 'test', 'now', ?)",
-               (f"{start}", json.dumps(payload)))
+    # Model the linked rows a previous installation already imported.
+    db.execute("""CREATE TABLE IF NOT EXISTS api_lab_cloud_trip_links (
+        record_key TEXT PRIMARY KEY, trip_id INTEGER NOT NULL UNIQUE,
+        payload_sha256 TEXT NOT NULL, imported_at TEXT NOT NULL,
+        max_speed_kmh REAL, source TEXT NOT NULL,
+        FOREIGN KEY(trip_id) REFERENCES trips(id))""")
+    cur = db.execute("INSERT INTO trips (vehicle_id, started_at, ended_at, distance_km, ec_kwh)"
+                     " VALUES (1, ?, ?, ?, 1.3)", (start, end, km))
+    db.execute("INSERT INTO api_lab_cloud_trip_links VALUES (?, ?, 'fixture', 'now', 79, 'test')",
+               (start, cur.lastrowid))
     db.commit()
-    migrate_cloud_trips.migrate(db)
-    db.row_factory = sqlite3.Row
 
 
 def _replay(db, start, minutes, odo_from, km, frm, to, soc=(68.8, 66.4)):

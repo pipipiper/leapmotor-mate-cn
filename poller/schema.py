@@ -505,7 +505,6 @@ def ensure_schema(conn) -> None:
     # lets the diagnostic + future capability-gating show ONLY what a model actually supports,
     # instead of assuming every car has the same commands (#67; also covers models we don't own
     # yet, e.g. the B05). Refreshed by ensure_vehicle on every poller start.
-    # migration: D#493 — what a service or a log-book entry cost (NULL: not given, never 0)
     vcols = {r[1] for r in conn.execute("PRAGMA table_info(vehicles)").fetchall()}
     if "abilities" not in vcols:
         _add_column(conn, "ALTER TABLE vehicles ADD COLUMN abilities TEXT DEFAULT NULL")

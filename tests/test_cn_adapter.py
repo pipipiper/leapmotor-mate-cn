@@ -295,7 +295,8 @@ def test_sms_setup_commits_selected_cars_and_restores_without_sms(api, monkeypat
     response = client.post('/api/setup/sms/verify',json={'phone':'13800000000','sms_code':'123456'})
     assert response.status_code == 200, response.text
     staged = response.json()
-    assert staged['vehicles'] == [{'vin':vehicle().vin,'car_type':'B01','year':2025,'is_shared':True}]
+    assert staged['vehicles'] == [{'vin': vehicle().vin, 'car_type': 'B01',
+                                    'model_name': 'B01', 'year': 2025, 'is_shared': True}]
     assert not any(key in staged for key in ('token','refreshToken','signParam'))
     assert get_setting('cn_shared_session') == before
     pending = get_setting('cn_pending_' + staged['login_id'])
