@@ -40,4 +40,3 @@ def test_the_bundle_shows_it_as_the_list_gave_it(monkeypatch, tmp_path):
 def test_a_later_list_without_it_is_shown_as_such(monkeypatch, tmp_path):
     _list(monkeypatch, tmp_path, funcConfig=FUNC)
     assert "funcConfig: null" in _list(monkeypatch, tmp_path)
-

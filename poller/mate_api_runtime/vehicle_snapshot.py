@@ -174,7 +174,7 @@ class VehicleSnapshot:
     def panel(self):
         status = self.status()
         return {
-            'tyres': {corner: {'bar': status.get('tire_' + corner + '_bar'), 'low': None} for corner in ('fl', 'fr', 'rl', 'rr')},
+            'tyres': {corner: {'bar': status.get('tire_' + corner + '_bar'), 'low': (None if status.get('tire_' + corner + '_alarm') is None else status['tire_' + corner + '_alarm'] == 1)} for corner in ('fl', 'fr', 'rl', 'rr')},
             'doors': {key: status.get(field) for key, field in {'driver': 'door_driver_open', 'passenger': 'door_passenger_open', 'rear_left': 'door_rear_left_open', 'rear_right': 'door_rear_right_open', 'trunk': 'trunk_open'}.items()},
             'windows': {**{key: None for key in ('fl', 'fr', 'rl', 'rr', 'fl_pct', 'fr_pct', 'rl_pct', 'rr_pct')},
                         'sunshade': None if status.get('sunshade_pct') is None else bool(status['sunshade_pct']),

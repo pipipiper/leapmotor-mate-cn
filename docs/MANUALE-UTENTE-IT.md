@@ -1,8 +1,95 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.0.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.4.0 · **Lingua:** Italiano
 
-## Novità della 5.0.0
+## Novità della 5.4.0
+
+**Gli orari di una ricarica recuperata si possono correggere.** Una ricarica *✨ rilevata automaticamente*
+parte e finisce nelle due letture fra cui Mate l'ha vista, non quando l'auto ha caricato davvero. Ora
+*✏️ Correggi gli orari* sposta inizio e fine dentro quell'intervallo: energia e livelli della batteria
+restano quelli letti, e un costo calcolato da Mate segue il nuovo inizio (con una tariffa a fasce conta
+l'ora di inizio). Un costo scritto a mano resta com'è. L'intervallo si può solo restringere, così
+*Recupera ricariche perse* non la trova una seconda volta; per tornare all'intervallo intero si elimina
+la ricarica e la si recupera di nuovo (@matttiaromano, #501).
+
+**Sotto il grafico della temperatura, la pendenza di una retta.** In *Statistiche → Consumi vs temperatura
+esterna*, sotto la curva, una riga dice di quanti kWh/100 km cambia il consumo ogni 10 °C in
+più secondo una retta tracciata sugli stessi viaggi, con il suo r². Con un range extender c'è anche quella
+della benzina. Non va a Home Assistant (D#498).
+
+### Novità della 5.3.1
+
+**Il croato.** Mate parla croato: *Impostazioni → Lingua → Hrvatski* (grazie a @daleonidas).
+
+### Novità della 5.3.0
+
+**Il grafico della temperatura legge i viaggi giusti e dice quanto è sicura la sua curva.** In
+*Statistiche → Consumo contro temperatura esterna* ogni punto è un viaggio degli ultimi due anni con il
+consumo che mostra *Viaggi*, un viaggio unito è un punto solo e i viaggi lunghi pesano di più nella curva.
+Una fascia ombreggiata dice quanto è sicura la curva, e puntando il grafico si legge il valore della curva
+a quella temperatura con il suo ±. I quattro numeri che vanno a Home Assistant sono calcolati allo stesso
+modo (@arekm, #503).
+
+**I viaggi uniti di un'auto con range extender, e pagine più leggere.** Un viaggio unito con un
+rifornimento fra i suoi tratti non conta più il rifornimento come benzina bruciata, e uno in cui il
+generatore ha girato in un tratto qualsiasi non ha un consumo elettrico. *Panoramica*, *Viaggi* e la pagina
+di un viaggio leggono solo lo storico intorno ai viaggi che mostrano (@arekm, #502).
+
+**I viaggi nuovi tornano a essere completati dopo una notte intensa.** Quando il database era occupato
+nel momento sbagliato, temperatura esterna, dislivello e getEC dei viaggi nuovi si fermavano fino a un
+riavvio di Mate; ora li completa il giro successivo (@arekm, #504).
+
+### Novità della 5.2.1
+
+**Una ricarica dietro un dato fermo non viene più scartata.** Quando il cloud continua a servire lo stesso
+dato per giorni e intanto l'auto viene ricaricata, l'unica traccia è un livello della batteria che salta in
+una lettura. Mate misurava quella ricarica dalla lettura precedente, 30 secondi, e la scartava come
+impossibile. Ora parte dalla prima lettura del livello da cui è partita; inizio e durata sono un limite, non
+quelli veri. Anche *Impostazioni → Recupera ricariche perse* la trova, anche per una ricarica persa prima
+della 5.2.1 (@matttiaromano, #501).
+
+### Novità della 5.2.0
+
+**La tendenza del consumo con la temperatura è una curva, e i suoi numeri arrivano a Home Assistant.**
+In *Statistiche*, la tendenza di *Consumo contro temperatura esterna* era una retta; ora è una curva,
+a·T³ + b·T² + c·T + d, disegnata solo fra il viaggio più freddo e il più caldo. Sotto il grafico, la
+formula con i suoi quattro numeri e il suo r². Con MQTT acceso, gli stessi numeri diventano i sensori
+`Consumption Trend a`…`d`, e su un'auto con range extender `Fuel Trend a`…`d`, così un'automazione può
+trasformare una temperatura prevista in un consumo (@hristouzunovaz, D#498).
+
+### Novità della 5.1.1
+
+**I viaggi registrati prima della 3.10.6 restituiscono i km di un silenzio.** Fino alla 3.10.6, un
+viaggio che si apriva dopo un silenzio del cloud prendeva la partenza dall'ultima lettura prima del
+silenzio, e così si portava dietro i km guidati durante il silenzio: un viaggio di 1 km poteva segnarne
+59. Al primo avvio la 5.1.1 riscrive quei viaggi dalla lettura che li ha aperti, e sposta i km in
+*Chilometri misurati fuori collegamento*, in *Statistiche* e sopra il calendario dei *Viaggi*. I viaggi
+registrati con la 3.10.6 o dopo non cambiano (@adoewa, #497).
+
+### Novità della 5.1.0
+
+**Un registro nella pagina Manutenzione.** Annota con la sua data quello che succede all'auto: cambi
+gomme, modifiche, guasti, danni, ognuno con una nota e, se vuoi, quanto è costato. Se lasci vuoto il
+contachilometri, Mate usa quello che ha letto quel giorno. Anche un intervento del programma ufficiale
+prende un costo (D#493, @DanielBrol).
+
+**Gomme estive e invernali dal registro.** I chilometri di ogni treno partono dal giorno in cui la sua voce
+dice che è stato montato, quindi il cambio può cadere in un giorno diverso ogni anno, e puoi aggiungere i
+chilometri che ogni treno aveva fatto prima di Mate. I due giorni fissi della 5.0.0 diventano una volta
+sola una voce per ogni cambio, con gli stessi totali, e la loro carta in *Impostazioni* non c'è più (D#493).
+
+**L'ultima ricarica al 100%.** La pagina *Salute batteria* mostra l'ultima ricarica arrivata al 100%, il
+giorno, quanto tempo fa e dove. Una batteria LFP va caricata al 100% ogni tanto, perché le celle si
+bilancino e il livello di carica sia misurato bene; la pagina non fissa un limite suo (D#490, @Tommy73LMB05).
+
+### Novità della 5.0.1
+
+**Un comando da Home Assistant non perde più il PIN dell'auto.** Un comando mandato via MQTT mentre Mate
+salvava una lettura poteva partire senza PIN ed essere rifiutato con «Vehicle PIN is missing», e la
+lettura di quel momento andava persa («Frame processing failed»). Ora il poller di Mate usa il suo
+database da un thread alla volta (@chengler, #495).
+
+### Novità della 5.0.0
 
 **Gomme estive e invernali, ogni treno con i suoi chilometri.** Spenta finché non la accendi in
 *Impostazioni → 🛞 Gomme estive e invernali*. Scegli il giorno di montaggio delle invernali e quello delle
@@ -1289,7 +1376,7 @@ torna al mese corrente. **Salute batteria** fa lo stesso con le viste scelte nei
 
 **Lingua, valuta e unità** si cambiano da *Impostazioni → 🌍 Lingua e valuta*:
 
-- **Lingua:** Italiano, English, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština.
+- **Lingua:** Italiano, English, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština, Hrvatski.
   *(Un manuale scritto come questo esiste in italiano, inglese, francese, tedesco e spagnolo.)*
 - **Valuta:** per i costi (€, £, …).
 - **Unità:** metriche (km, °C) o imperiali UK/US (miglia, °F). I dati restano sempre salvati in
@@ -1718,9 +1805,16 @@ Veicolo"** 🆕 — energia totale, chilometraggio e media kWh/100 km **da conse
 dell'auto, quindi non intaccata dai rari viaggi che il cloud non registra), con una barra
 **Guida / A·C / Altro / Da-fermo**.
 
-**Consumo contro temperatura esterna 🆕** — un punto per ogni viaggio concluso: il suo consumo contro
-la temperatura dell'aria in cui è stato guidato, con una linea di tendenza tratteggiata a
-attraversarli. Risponde alla domanda che si fa ogni proprietario quando arriva il freddo — *quanto
+**Consumo contro temperatura esterna 🆕** — un punto per ogni viaggio di almeno 3 km degli ultimi due anni (un viaggio unito è un punto solo):
+il suo consumo, quello che mostra *Viaggi*, contro la temperatura dell'aria in cui è stato guidato, con una curva di tendenza tratteggiata a
+attraversarli, a·T³ + b·T² + c·T + d con T in °C, disegnata fra il viaggio più freddo e il più caldo.
+Sotto il grafico ci sono i suoi quattro numeri e il suo r² (quanto della dispersione la curva spiega,
+da 0 a 1); compare con almeno 8 viaggi su almeno 4 temperature diverse. I viaggi lunghi pesano di più, così la
+curva si legge come l'energia per chilometro davvero percorso. La fascia ombreggiata intorno dice
+quanto è sicura la curva: con il 95 % di confidenza la tendenza vera è al suo interno, stretta dove i
+viaggi sono stati molti. Puntando il grafico, un riquadro dà la temperatura sotto il cursore e il
+valore della curva lì, con il suo ±; su un punto elenca anche i suoi viaggi. Su un'auto con range
+extender la benzina ha la sua. Risponde alla domanda che si fa ogni proprietario quando arriva il freddo — *quanto
 beve davvero la MIA auto a 5 °C?* — partendo dalla tua guida invece che da una tabella. Serve che i
 viaggi portino una temperatura esterna (vedi *Panoramica*); su dati realistici il disegno si legge
 dopo circa un mese di guida.
@@ -1881,6 +1975,11 @@ compare affatto, perché una misura non ha dispersione da riportare.
 È una **stima**, quindi — non una diagnosi di laboratorio — e si assesta man mano che le ricariche si
 accumulano.
 
+**Ultima ricarica al 100%.** In cima alla pagina: l'ultima ricarica chiusa arrivata al 100%, con il
+giorno, quanti giorni fa e dove, nominata come in *Ricariche*. Una ricarica fermata al 99,9% non conta.
+Una batteria LFP va caricata al 100% ogni tanto, perché le celle si bilancino e il livello di carica sia
+misurato bene; quanto spesso lo decidi tu, e la pagina non fissa una soglia (D#490, @Tommy73LMB05).
+
 ### Manutenzione
 **(menu: Manutenzione)** — Le **scadenze di manutenzione** della tua auto, basate sul **programma
 ufficiale del tuo modello** (T03, B05, B10, C10). Per ogni intervento (es. tagliando, liquido freni,
@@ -1895,13 +1994,18 @@ il **tempo**, perché scade ciò che arriva prima.
 - La **data di immatricolazione/consegna è modificabile**: clicca la **✏️** accanto alla data
   impostata per correggere un errore (il nuovo valore sovrascrive il precedente).
 - Le distanze rispettano l'unità scelta (km o miglia).
-- **Gomme estive e invernali** (spento finché non lo accendi in *Impostazioni → 🛞 Gomme estive e
-  invernali*): scegli il giorno di montaggio delle invernali e quello delle estive; i giorni si
-  ripetono ogni anno e sono dell'auto selezionata. La pagina mostra allora una carta 🛞 con il treno
-  montato oggi, i chilometri di questa stagione e il totale di ciascun treno, contati dal
-  contachilometri che Mate ha registrato, stagioni passate comprese. I giorni senza lettura non
-  vengono stimati: la distanza va al giorno in cui arriva la lettura successiva. Il 29 febbraio non si
-  può scegliere (D#493, @DanielBrol).
+- **Registro** (D#493, @DanielBrol): **+ Aggiungi** registra una voce con tipo (gomme invernali montate,
+  gomme estive montate, modifica, guasto, danno, altro), data, contachilometri, costo e nota. Un
+  contachilometri lasciato vuoto è quello che Mate ha letto quel giorno, o l'ultimo giorno prima con una
+  lettura. 🗑 cancella una voce. Anche un intervento del programma prende un costo. I costi restano in
+  questa pagina: non vengono sommati ai costi delle ricariche.
+- **Gomme estive e invernali**: la carta 🛞 compare con la prima voce gomme del registro. Mostra il treno
+  montato, i chilometri di questa stagione e il totale di ogni treno. Ogni treno conta dal giorno in cui
+  la sua voce dice che è stato montato; prima della prima voce nessun treno è noto e non si conta niente.
+  I giorni senza lettura non vengono stimati: la distanza passa al giorno della lettura successiva.
+  *Km fatti da ogni treno prima di Mate* aggiunge quello che ogni treno aveva fatto prima della prima
+  lettura di Mate. Se usavi i due giorni fissi della 5.0.0, Mate li ha trasformati una volta in voci, con
+  gli stessi totali.
 
 ### Comandi
 **(menu: Comandi)** — I **comandi a distanza**. Da qui puoi:
@@ -2157,7 +2261,7 @@ clima letti dall'auto: il **Livello ventola** (`number` scrivibile, 1–7, o di 
 Ventilazione). Puoi anche **comandare** l'auto dalle entità di HA — incluso un **limite di carica**
 (`number` scrivibile) per impostare il SoC target e una **Programmazione ricarica** (`text`
 scrivibile) che accetta un piano in JSON pensato per le automazioni (`{"start":"23:00","soc":90}` —
-ogni campo è opzionale, e quello che ometti resta com'è). Un sensore **`Sunshade Position`** dice quanto è aperto il parasole, in % (0 = chiuso); il binary sensor **`Sunshade`** resta com'era, acceso a qualsiasi apertura. Su un'auto con range extender ci sono tre sensori del carburante: **`Fuel Level`** (%), **`Fuel Volume`** (L, i litri contati dall'auto) e **`Fuel Range`** (km con il solo carburante); un serbatoio vuoto vale 0, e un'auto solo elettrica non li riceve.
+ogni campo è opzionale, e quello che ometti resta com'è). Un sensore **`Sunshade Position`** dice quanto è aperto il parasole, in % (0 = chiuso); il binary sensor **`Sunshade`** resta com'era, acceso a qualsiasi apertura. Su un'auto con range extender ci sono tre sensori del carburante: **`Fuel Level`** (%), **`Fuel Volume`** (L, i litri contati dall'auto) e **`Fuel Range`** (km con il solo carburante); un serbatoio vuoto vale 0, e un'auto solo elettrica non li riceve. I quattro numeri della tendenza del consumo con la temperatura (vedi *Statistiche*) sono i sensori **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, con T in °C), e su un'auto con range extender **`Fuel Trend a`**…**`d`** (L/100 km); non sono arrotondati, e i loro attributi danno `t_min` e `t_max`, le temperature su cui la curva è calcolata (fuori da lì è un'ipotesi), `n` viaggi e `r2`. Si ricalcolano ogni 5 minuti, e finché non c'è una curva valgono sconosciuto, mai 0.
 
 Le entità che la **tua** auto non supporta non ti vengono lasciate addosso: quelle che il modello non
 ha (sedili riscaldati, volante…) non vengono create, e un'**entità di temperatura** il cui sensore

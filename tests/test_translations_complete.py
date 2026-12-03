@@ -17,7 +17,7 @@ import pytest
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 LOCALES = WEB / "locales"
-LANGS = ("en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "zh-TW", "zh-CN")
+LANGS = ("en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "hr", "zh-TW", "zh-CN")
 
 
 def _flat(d, prefix=""):

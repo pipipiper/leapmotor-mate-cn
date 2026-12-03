@@ -1,8 +1,96 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.0.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.4.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.0.0
+## Neu in Version 5.4.0
+
+**Die Zeiten eines wiederhergestellten Ladevorgangs lassen sich korrigieren.** Ein *✨ automatisch
+erkannter* Ladevorgang beginnt und endet an den zwei Messungen, zwischen denen Mate ihn gesehen hat. Mit
+*✏️ Zeiten korrigieren* werden Beginn und Ende innerhalb dieser Spanne verschoben: Energie und
+Akkustand bleiben wie gemessen, von Mate berechnete Kosten folgen dem neuen Beginn. Von Hand
+eingetragene Kosten bleiben. Die Spanne kann nur kleiner werden; für die volle Spanne den Ladevorgang
+löschen und erneut wiederherstellen (@matttiaromano, #501).
+
+**Unter dem Temperaturdiagramm die Steigung einer Geraden.** In *Statistik → Verbrauch vs.
+Außentemperatur* sagt eine Zeile, um wie viele kWh/100 km sich der Verbrauch je 10 °C wärmer laut einer
+Geraden durch dieselben Fahrten ändert, mit ihrem r². Sie geht nicht an Home Assistant (D#498).
+
+### Neu in Version 5.3.1
+
+**Kroatisch.** Mate spricht Kroatisch: *Einstellungen → Sprache → Hrvatski* (danke an @daleonidas).
+
+### Neu in Version 5.3.0
+
+**Das Temperaturdiagramm liest die richtigen Fahrten und zeigt, wie sicher seine Kurve ist.** In
+*Statistik → Verbrauch über der Außentemperatur* ist jeder Punkt eine Fahrt der letzten zwei Jahre mit dem
+Verbrauch, den *Fahrten* zeigt, eine zusammengeführte Fahrt ist ein Punkt, und längere Fahrten wiegen in
+der Kurve mehr. Ein schattiertes Band zeigt, wie sicher die Kurve ist, und zeigt man auf das Diagramm,
+erscheint der Wert der Kurve bei dieser Temperatur mit seinem ±. Die vier Zahlen für Home Assistant werden
+genauso berechnet (@arekm, #503).
+
+**Zusammengeführte Fahrten mit Range Extender, und leichtere Seiten.** Eine zusammengeführte Fahrt mit
+einem Tankstopp zwischen ihren Abschnitten zählt das Tanken nicht mehr als verbranntes Benzin, und eine,
+in der der Generator in irgendeinem Abschnitt lief, hat keinen elektrischen Verbrauch. *Übersicht*,
+*Fahrten* und die Seite einer Fahrt lesen nur die Historie um die gezeigten Fahrten (@arekm, #502).
+
+**Neue Fahrten werden nach einer arbeitsreichen Nacht wieder ergänzt.** War die Datenbank im falschen
+Moment belegt, blieben Außentemperatur, Höhenmeter und getEC neuer Fahrten bis zu einem Neustart von Mate
+aus; jetzt ergänzt sie der nächste Durchlauf (@arekm, #504).
+
+### Neu in Version 5.2.1
+
+**Ein Ladevorgang hinter eingefrorenen Daten wird nicht mehr verworfen.** Liefert die Cloud tagelang
+dieselben Daten und wird das Auto in der Zeit geladen, bleibt als einzige Spur ein Ladestand, der in einer
+Abfrage springt. Mate maß diesen Ladevorgang ab der Abfrage davor, 30 Sekunden, und verwarf ihn als
+unmöglich. Jetzt beginnt er bei der ersten Lesung des Ladestands, von dem er ausging; Beginn und Dauer sind
+eine Grenze, nicht die echten. Auch *Einstellungen → Verpasste Ladevorgänge wiederherstellen* findet ihn,
+auch einen vor 5.2.1 verlorenen (@matttiaromano, #501).
+
+### Neu in Version 5.2.0
+
+**Der Trend des Verbrauchs über der Temperatur ist eine Kurve, und seine Zahlen kommen in Home
+Assistant an.** Unter *Statistiken* war der Trend von *Verbrauch über der Außentemperatur* eine Gerade;
+jetzt ist er eine Kurve, a·T³ + b·T² + c·T + d, nur zwischen der kältesten und der wärmsten Fahrt
+gezeichnet. Unter dem Diagramm steht die Formel mit ihren vier Zahlen und ihrem r². Mit MQTT werden
+dieselben Zahlen zu den Sensoren `Consumption Trend a`…`d`, bei einem Range Extender zusätzlich
+`Fuel Trend a`…`d`, sodass eine Automatisierung aus einer vorhergesagten Temperatur einen Verbrauch
+machen kann (@hristouzunovaz, D#498).
+
+### Neu in Version 5.1.1
+
+**Vor 3.10.6 aufgezeichnete Fahrten geben die Kilometer einer Funkstille zurück.** Bis 3.10.6 nahm eine
+Fahrt, die nach einer Funkstille der Cloud begann, ihren Start aus dem letzten Messwert vor der Stille und
+trug so die währenddessen gefahrenen Kilometer: Eine Fahrt von 1 km konnte 59 km zeigen. Beim ersten Start
+schreibt 5.1.1 diese Fahrten ab dem Messwert neu, der sie eröffnet hat, und verschiebt die Kilometer nach
+*Kilometer ohne Verbindung gemessen*, unter *Statistik* und über dem Kalender der *Fahrten*. Mit 3.10.6
+oder später aufgezeichnete Fahrten ändern sich nicht (@adoewa, #497).
+
+### Neu in Version 5.1.0
+
+**Ein Fahrtenbuch auf der Wartungsseite.** Halten Sie mit Datum fest, was mit dem Auto passiert:
+Reifenwechsel, Umbauten, Pannen, Schäden, jeweils mit einer Notiz und, wenn Sie wollen, den Kosten.
+Lassen Sie den Kilometerstand leer, nimmt Mate den, den es an dem Tag gelesen hat. Auch ein Service des
+offiziellen Plans bekommt Kosten (D#493, @DanielBrol).
+
+**Sommer- und Winterreifen aus dem Fahrtenbuch.** Die Kilometer jedes Satzes beginnen an dem Tag, an dem
+er laut seinem Eintrag montiert wurde: Der Wechsel kann jedes Jahr auf einen anderen Tag fallen, und Sie
+können die Kilometer hinzufügen, die jeder Satz vor Mate gefahren ist. Die zwei festen Tage der 5.0.0
+werden einmal zu einem Eintrag pro Wechsel, mit denselben Summen, und ihre Karte in den *Einstellungen*
+entfällt (D#493).
+
+**Die letzte Ladung auf 100 %.** Die Seite *Batteriezustand* zeigt die letzte Ladung, die bei 100 %
+endete, ihren Tag, wie lange her und wo. Eine LFP-Batterie braucht ab und zu eine Ladung auf 100 %, damit
+sich die Zellen ausgleichen und der Ladestand richtig gemessen wird; die Seite setzt keine eigene Grenze
+(D#490, @Tommy73LMB05).
+
+### Neu in Version 5.0.1
+
+**Ein Befehl aus Home Assistant verliert die PIN des Autos nicht mehr.** Ein über MQTT gesendeter Befehl
+konnte, während Mate gerade einen Messwert speicherte, ohne PIN abgehen und mit „Vehicle PIN is missing“
+abgelehnt werden, und der Messwert dieses Moments ging verloren („Frame processing failed“). Der Poller
+von Mate nutzt seine Datenbank jetzt aus nur einem Thread zur gleichen Zeit (@chengler, #495).
+
+### Neu in Version 5.0.0
 
 **Sommer- und Winterreifen, jeder Satz mit seinen eigenen Kilometern.** Aus, bis Sie es unter
 *Einstellungen → 🛞 Sommer- und Winterreifen* einschalten. Wählen Sie den Tag, an dem die Winterreifen,
@@ -1332,7 +1420,7 @@ Ansichten in der Adresse.
 
 **Sprache, Währung und Einheiten** ändern Sie unter *Einstellungen → 🌍 Sprache & Währung*:
 
-- **Sprache:** Italiano, English, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština.
+- **Sprache:** Italiano, English, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština, Hrvatski.
   *(Ein geschriebenes Handbuch wie dieses gibt es auf Deutsch, Englisch, Italienisch, Französisch und Spanisch.)*
 - **Währung:** für die Kosten (€, £, …).
 - **Einheiten:** metrisch (km, °C) oder imperial UK/US (Meilen, °F). Die Daten bleiben immer in km/°C gespeichert;
@@ -1757,8 +1845,16 @@ Anzahl der **Ladesitzungen**, mit den entsprechenden **Trends** (Effizienz und R
 Summen enthalten jetzt auch eine Karte **V2L gesamt** mit der über die gesamte Historie via V2L entnommenen
 kumulierten Energie.
 
-**Verbrauch über der Außentemperatur 🆕** — ein Punkt je abgeschlossener Fahrt: ihr Verbrauch über
-der Lufttemperatur, in der sie gefahren wurde, mit einer gestrichelten Trendlinie hindurch. Das ist
+**Verbrauch über der Außentemperatur 🆕** — ein Punkt je Fahrt ab 3 km aus den letzten zwei Jahren (eine zusammengeführte Fahrt ist ein
+Punkt): ihr Verbrauch, wie ihn *Fahrten* zeigt, über der Lufttemperatur, in der sie gefahren wurde, mit einer gestrichelten Trendkurve hindurch,
+a·T³ + b·T² + c·T + d mit T in °C, gezeichnet zwischen der kältesten und der wärmsten Fahrt. Unter dem
+Diagramm stehen ihre vier Zahlen und ihr r² (wie viel der Streuung die Kurve erklärt, von 0 bis 1); sie
+erscheint ab 8 Fahrten bei mindestens 4 verschiedenen Temperaturen. Längere Fahrten wiegen mehr, so
+liest sich die Kurve als Energie je tatsächlich gefahrenem Kilometer. Das schattierte Band um sie zeigt,
+wie sicher die Kurve ist: mit 95 % Konfidenz liegt der wahre Trend darin, schmal, wo es viele Fahrten
+gab. Zeigt man auf das Diagramm, nennt ein Kasten die Temperatur unter dem Zeiger und den Wert der
+Kurve dort mit seinem ±; auf einem Punkt listet er auch dessen Fahrten. Bei einem Range Extender hat Benzin
+seine eigene. Das ist
 die Antwort auf die Frage, die sich jeder Besitzer stellt, wenn es kalt wird — *wie viel schluckt
 MEIN Auto wirklich bei 5 °C?* — aus Ihrem eigenen Fahren statt aus einer Tabelle. Die Fahrten müssen
 dafür eine Außentemperatur tragen (siehe *Übersicht*); bei realistischen Daten ist das Muster nach
@@ -1924,6 +2020,12 @@ Eine Messung hat keine Streuung zu berichten.
 Es ist also eine **Schätzung** — keine Labordiagnose — und sie stabilisiert sich, je mehr Ladevorgänge sich
 ansammeln.
 
+**Letzte Ladung auf 100 %.** Oben auf der Seite: die letzte abgeschlossene Ladung, die bei 100 %
+endete, mit Tag, vor wie vielen Tagen und wo, benannt wie unter *Ladevorgänge*. Eine bei 99,9 % gestoppte
+Ladung zählt nicht. Eine LFP-Batterie wird ab und zu auf 100 % geladen, damit sich die Zellen ausgleichen
+und der Ladestand richtig gemessen wird; wie oft, entscheiden Sie, und die Seite setzt keine Schwelle
+(D#490, @Tommy73LMB05).
+
 ### Wartung
 **(Menü: Wartung)** — Die **Wartungsfälligkeiten** Ihres Autos, basierend auf dem **offiziellen Programm Ihres
 Modells** (T03, B05, B10, C10). Für jeden Service (z. B. Inspektion, Bremsflüssigkeit, Innenraumfilter, Reifen…)
@@ -1937,13 +2039,18 @@ zuerst eintritt.
 - Das **Zulassungs-/Übergabedatum** ist jetzt editierbar: Klicken Sie auf das **✏️** neben dem gespeicherten
   Datum, um einen Fehler zu korrigieren (der neue Wert überschreibt den alten).
 - Die Strecken berücksichtigen die gewählte Einheit (km oder Meilen).
-- **Sommer- und Winterreifen** (aus, bis Sie es unter *Einstellungen → 🛞 Sommer- und Winterreifen*
-  einschalten): Wählen Sie den Tag, an dem die Winterreifen, und den, an dem die Sommerreifen montiert
-  werden; die Tage wiederholen sich jedes Jahr und gehören zum ausgewählten Auto. Die Seite zeigt dann
-  eine 🛞-Karte mit dem heute montierten Satz, den Kilometern dieser Saison und der Summe jedes Satzes,
-  gezählt aus dem von Mate gespeicherten Kilometerstand, vergangene Saisons eingeschlossen. Tage ohne
-  Messwert werden nicht geschätzt: Die Strecke zählt für den Tag, an dem der nächste Messwert kommt. Der
-  29. Februar ist nicht wählbar (D#493, @DanielBrol).
+- **Fahrtenbuch** (D#493, @DanielBrol): **+ Hinzufügen** speichert einen Eintrag mit Art
+  (Winterreifen montiert, Sommerreifen montiert, Umbau, Panne, Schaden, Sonstiges), Datum,
+  Kilometerstand, Kosten und Notiz. Ein leer gelassener Kilometerstand ist der, den Mate an dem Tag
+  gelesen hat, oder am letzten Tag davor mit einem Messwert. 🗑 löscht einen Eintrag. Auch ein Service
+  des Plans bekommt Kosten. Die Kosten bleiben auf dieser Seite: Sie werden nicht zu den Ladekosten addiert.
+- **Sommer- und Winterreifen**: Die 🛞-Karte erscheint mit dem ersten Reifeneintrag des Fahrtenbuchs.
+  Sie zeigt den montierten Satz, die Kilometer dieser Saison und die Summe jedes Satzes. Jeder Satz
+  zählt ab dem Tag, an dem er laut seinem Eintrag montiert wurde; vor dem ersten Eintrag ist kein Satz
+  bekannt und nichts wird gezählt. Tage ohne Messwert werden nicht geschätzt: Die Strecke geht an den Tag
+  des nächsten Messwerts. *Kilometer jedes Satzes vor Mate* addiert, was jeder Satz vor dem ersten
+  Messwert von Mate gefahren ist. Wenn Sie die zwei festen Tage der 5.0.0 benutzt haben, hat Mate sie
+  einmal in Einträge umgewandelt, mit denselben Summen.
 
 ### Befehle
 **(Menü: Befehle)** — Die **Fernbefehle**. Von hier aus können Sie:
@@ -2192,7 +2299,7 @@ Sendet die Telemetrie des Autos an ABRP für die Routenplanung in Echtzeit.
 
 ### MQTT → Home Assistant
 Veröffentlicht den Zustand des Autos (Ladung, Reichweite, Position, Türen, Ladezustand…) als **Entitäten in Home
-Assistant**, mit **Auto-Discovery**. Sie können das Auto auch über die Entitäten von HA **steuern** — einschließlich eines beschreibbaren **Ladelimits** (`number`) zum Einstellen des Ziel-SoC und einer beschreibbaren **Ladeplan**-`text`-Entität, die einen JSON-Plan für Automationen entgegennimmt (`{"start":"23:00","soc":90}` — jedes Feld ist optional, und was Sie weglassen, bleibt unverändert). Zum Klima kommen die **beschreibbare Lüfterstufe** (`number`, 1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9), der **beschreibbare Umluft-Schalter** (Frischluft ↔ Umluft) und ein **Klimamodus**-Sensor (AUTO / Kühlen / Heizen / Lüften) hinzu. Außerdem gibt es drei **schreibgeschützte** V2L-Entitäten: **`V2L Active`** (Binärsensor), **`V2L Power`** (W) und **`V2L Session Energy`** (Wh) sowie einen Binärsensor **`Ready`**, der angeht, sobald das Auto eingeschaltet ist — noch bevor es losfährt, also solange eine Automatisierung überhaupt noch handeln kann. Ein Sensor **`Sunshade Position`** zeigt, wie weit die Sonnenblende offen ist, in % (0 = geschlossen); der Binärsensor **`Sunshade`** bleibt, wie er war, und ist bei jeder Öffnung an. Bei einem Auto mit Range Extender gibt es drei Kraftstoff-Sensoren: **`Fuel Level`** (%), **`Fuel Volume`** (L, die Liter, die das Auto zählt) und **`Fuel Range`** (km allein mit Kraftstoff); ein leerer Tank zeigt 0, und ein reines Elektroauto bekommt sie nicht.
+Assistant**, mit **Auto-Discovery**. Sie können das Auto auch über die Entitäten von HA **steuern** — einschließlich eines beschreibbaren **Ladelimits** (`number`) zum Einstellen des Ziel-SoC und einer beschreibbaren **Ladeplan**-`text`-Entität, die einen JSON-Plan für Automationen entgegennimmt (`{"start":"23:00","soc":90}` — jedes Feld ist optional, und was Sie weglassen, bleibt unverändert). Zum Klima kommen die **beschreibbare Lüfterstufe** (`number`, 1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9), der **beschreibbare Umluft-Schalter** (Frischluft ↔ Umluft) und ein **Klimamodus**-Sensor (AUTO / Kühlen / Heizen / Lüften) hinzu. Außerdem gibt es drei **schreibgeschützte** V2L-Entitäten: **`V2L Active`** (Binärsensor), **`V2L Power`** (W) und **`V2L Session Energy`** (Wh) sowie einen Binärsensor **`Ready`**, der angeht, sobald das Auto eingeschaltet ist — noch bevor es losfährt, also solange eine Automatisierung überhaupt noch handeln kann. Ein Sensor **`Sunshade Position`** zeigt, wie weit die Sonnenblende offen ist, in % (0 = geschlossen); der Binärsensor **`Sunshade`** bleibt, wie er war, und ist bei jeder Öffnung an. Bei einem Auto mit Range Extender gibt es drei Kraftstoff-Sensoren: **`Fuel Level`** (%), **`Fuel Volume`** (L, die Liter, die das Auto zählt) und **`Fuel Range`** (km allein mit Kraftstoff); ein leerer Tank zeigt 0, und ein reines Elektroauto bekommt sie nicht. Die vier Zahlen des Trends des Verbrauchs über der Temperatur (siehe *Statistiken*) sind die Sensoren **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, mit T in °C), bei einem Range Extender zusätzlich **`Fuel Trend a`**…**`d`** (L/100 km); sie sind nicht gerundet, und ihre Attribute nennen `t_min` und `t_max`, die Temperaturen, auf denen die Kurve berechnet ist (außerhalb davon ist sie eine Vermutung), `n` Fahrten und `r2`. Sie werden alle 5 Minuten neu berechnet und sind unbekannt, nie 0, solange es keine Kurve gibt.
 
 Entitäten, die **Ihr** Auto nicht unterstützt, bleiben Ihnen nicht: Was das Modell nicht hat (Sitzheizung,
 Lenkrad…), wird gar nicht erst erzeugt, und eine **Temperatur-Entität**, deren Sensor das Auto nie gemeldet

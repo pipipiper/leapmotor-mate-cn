@@ -23,6 +23,8 @@ docker compose up -d --build
 
 此分支须用源码构建，上游公共镜像与桌面发行包没有中国区适配器。
 
+中国区上游的 [v5.4.0 同步与数据升级验证](docs/upstream-sync/2026-11-27-review.md)。
+
 ## 上游国际版参考
 
 下方保留原项目说明、致谢与历史功能介绍；其发行包、账号设定及车型验收范围属于国际版，不代表本分支仍然提供这些功能。
@@ -31,8 +33,8 @@ docker compose up -d --build
 
 # LeapMotor Mate
 
-**v5.0.0:** summer and winter tyres, each set with its own kilometres: switch it on in Settings, choose the two days you swap them, and the Maintenance page counts each set ([D#493](https://github.com/ProtossBlaster/leapmotor-mate/discussions/493), @DanielBrol).
-See [release notes and upgrade impact](docs/releases/v5.0.0.md).
+**v5.4.0:** the start and end of a charge Mate recovered can be corrected, and under the temperature chart a straight line says how much consumption changes every 10 °C ([#501](https://github.com/ProtossBlaster/leapmotor-mate/issues/501), [D#498](https://github.com/ProtossBlaster/leapmotor-mate/discussions/498)).
+See [release notes and upgrade impact](docs/releases/v5.4.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -126,7 +128,7 @@ LeapMotor Mate is free and open-source, developed in my spare time. If it's usef
 - **Export** — **CSV** for trips and charges, **GPX** per trip, and a full **database backup** you can restore.
 
 **Setup and the rest**
-- **Nine languages** — English · Italiano · Français · Deutsch · Polski · Nederlands · Português · Español · Čeština.
+- **Ten languages** — English · Italiano · Français · Deutsch · Polski · Nederlands · Português · Español · Čeština · Hrvatski.
 - **Currency and units** — 30 currencies, and **metric / imperial UK / imperial US**. Display only: what is stored stays metric, so you can switch back with nothing lost.
 - **Editable battery capacity** — pre-filled per model, editable if yours differs, or adopt the value Mate worked out **from your own charges**. Changing it never rewrites past charges. When a default Mate itself shipped has since been disproved by real charges, Settings says so and offers the corrected figure with one button — it never rewrites the number behind you.
 - **A car nobody was asked about says so** — a second car added to an install where the sign-in was already done never meets the wizard: it takes the **default pack of its model**, which bends its kWh, its price per kWh and its consumption. A strip across every page names it and opens the wizard. Cars already there when you update are never accused.
@@ -271,7 +273,7 @@ A full written manual — every page explained, the setup wizard step by step, a
 | 🇩🇪 Deutsch | [BENUTZERHANDBUCH-DE.md](docs/BENUTZERHANDBUCH-DE.md) |
 | 🇪🇸 Español | [MANUAL-DE-USUARIO-ES.md](docs/MANUAL-DE-USUARIO-ES.md) |
 
-The **interface** speaks nine languages (Polski, Nederlands, Português and Čeština too) — the written
+The **interface** speaks ten languages (Polski, Nederlands, Português, Čeština and Hrvatski too) — the written
 manual, for now, exists in these five.
 
 ## Setup wizard
@@ -290,7 +292,7 @@ Everything is configured from the web UI (**Settings**), no YAML needed:
 
 - **Polling interval** — parked (default 30 s) and driving (default 10 s). Faster catches trips/charges sooner; slower means fewer API calls. Polling the cloud does not wake or drain the car.
 - **Charge prices** — flat or time-of-use, on the dedicated *Charge Prices* page (see below).
-- **Language & currency** — English / Italiano / Français / Deutsch / Polski / Nederlands / Português / Español / **Čeština**, and your display currency (€, $, £, CHF, zł… 30 currencies). The number format (decimal/thousands separator) follows the selected language.
+- **Language & currency** — English / Italiano / Français / Deutsch / Polski / Nederlands / Português / Español / Čeština / **Hrvatski**, and your display currency (€, $, £, CHF, zł… 30 currencies). The number format (decimal/thousands separator) follows the selected language.
 
 ### Charge prices
 
@@ -403,8 +405,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.0.0:** gomme estive e invernali, ogni treno con i suoi chilometri: accendila nelle Impostazioni, scegli i due giorni in cui le cambi, e la pagina Manutenzione conta ciascun treno ([D#493](https://github.com/ProtossBlaster/leapmotor-mate/discussions/493), @DanielBrol).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.0.0.md#italiano).
+**v5.4.0:** l'inizio e la fine di una ricarica recuperata da Mate si possono correggere, e sotto il grafico della temperatura una retta dice quanto cambia il consumo ogni 10 °C ([#501](https://github.com/ProtossBlaster/leapmotor-mate/issues/501), [D#498](https://github.com/ProtossBlaster/leapmotor-mate/discussions/498)).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.4.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 
@@ -481,7 +483,7 @@ LeapMotor Mate è gratuito e open-source, sviluppato nel tempo libero. Se ti è 
 - **Esportazione** — **CSV** di viaggi e ricariche, **GPX** per viaggio, e un **backup completo del database** che puoi ripristinare.
 
 **Configurazione e tutto il resto**
-- **Nove lingue** — Italiano · English · Français · Deutsch · Polski · Nederlands · Português · Español · Čeština.
+- **Dieci lingue** — Italiano · English · Français · Deutsch · Polski · Nederlands · Português · Español · Čeština · Hrvatski.
 - **Valuta e unità** — 30 valute, e **metrico / imperiale UK / imperiale US**. Solo visualizzazione: quello che è salvato resta metrico, quindi torni indietro senza perdere niente.
 - **Capacità batteria modificabile** — precompilata per modello, modificabile se la tua è diversa, oppure prendi il valore che Mate ha ricavato **dalle tue ricariche**. Cambiarla non riscrive mai le ricariche passate.
 - **Impostazioni avanzate** — i casi particolari in una scheda richiudibile: soglia delle ricariche perse, rumore del consumo da fermo, soglia di potenza AC/DC per le wallbox da 22 kW, taglio a freddo della salute batteria. Valori sensati, ripristino in un tocco.
@@ -637,7 +639,7 @@ Tutto si configura dalla UI web (**Impostazioni**), senza YAML:
 
 - **Intervallo di polling** — parcheggiata (default 30 s) e in marcia (default 10 s). Più veloce rileva prima viaggi/ricariche; più lento riduce le chiamate. Interrogare il cloud non sveglia né scarica l'auto.
 - **Prezzi di ricarica** — fisso o a fasce orarie, dalla pagina dedicata *Prezzi di ricarica* (vedi sotto).
-- **Lingua e valuta** — Italiano / English / Français / Deutsch / Polski / Nederlands / Português / Español / **Čeština**, e la valuta di visualizzazione (€, $, £, CHF, zł… 30 valute). Il formato numero (separatore decimale/migliaia) segue la lingua selezionata.
+- **Lingua e valuta** — Italiano / English / Français / Deutsch / Polski / Nederlands / Português / Español / Čeština / **Hrvatski**, e la valuta di visualizzazione (€, $, £, CHF, zł… 30 valute). Il formato numero (separatore decimale/migliaia) segue la lingua selezionata.
 
 ### Prezzi di ricarica
 

@@ -1,8 +1,96 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.0.0 · **Langue :** Français
+> **Version de Mate :** v5.4.0 · **Langue :** Français
 
-## Nouveautés de la version 5.0.0
+## Nouveautés de la version 5.4.0
+
+**Les horaires d'une recharge récupérée peuvent être corrigés.** Une recharge *✨ détectée
+automatiquement* commence et finit aux deux relevés entre lesquels Mate l'a vue. *✏️ Corriger les
+heures* déplace le début et la fin à l'intérieur de cet intervalle : l'énergie et les niveaux de
+batterie restent ceux relevés, un coût calculé par Mate suit le nouveau début. Un coût saisi à la main
+reste tel quel. L'intervalle ne peut que se réduire ; pour revenir à l'intervalle complet, supprimez la
+recharge et récupérez-la à nouveau (@matttiaromano, #501).
+
+**Sous le graphique de la température, la pente d'une droite.** Dans *Statistiques → Consommation vs
+température extérieure*, une ligne indique de combien de kWh/100 km la consommation change tous les
+10 °C de plus selon une droite tracée sur les mêmes trajets, avec son r². Elle n'est pas envoyée à Home
+Assistant (D#498).
+
+### Nouveautés de la version 5.3.1
+
+**Le croate.** Mate parle croate : *Paramètres → Langue → Hrvatski* (merci à @daleonidas).
+
+### Nouveautés de la version 5.3.0
+
+**Le graphique de température lit les bons trajets et dit à quel point sa courbe est sûre.** Dans
+*Statistiques → Consommation en fonction de la température extérieure*, chaque point est un trajet des deux
+dernières années avec la consommation qu'affiche *Trajets*, un trajet fusionné est un seul point et les
+trajets longs pèsent davantage dans la courbe. Une bande ombrée dit à quel point la courbe est sûre, et en
+pointant le graphique on lit la valeur de la courbe à cette température avec son ±. Les quatre nombres
+envoyés à Home Assistant sont calculés de la même façon (@arekm, #503).
+
+**Trajets fusionnés d'une voiture à prolongateur d'autonomie, et pages plus légères.** Un trajet fusionné
+avec un plein entre ses segments ne compte plus le plein comme de l'essence brûlée, et un trajet dont le
+générateur a tourné dans un segment quelconque n'a pas de consommation électrique. *Aperçu*, *Trajets* et
+la page d'un trajet ne lisent que l'historique autour des trajets qu'ils affichent (@arekm, #502).
+
+**Les nouveaux trajets sont de nouveau complétés après une nuit chargée.** Quand la base de données était
+occupée au mauvais moment, la température extérieure, le dénivelé et le getEC des nouveaux trajets
+s'arrêtaient jusqu'au redémarrage de Mate ; le passage suivant les complète désormais (@arekm, #504).
+
+### Nouveautés de la version 5.2.1
+
+**Une charge derrière des données figées n'est plus écartée.** Quand le cloud continue de servir les
+mêmes données pendant des jours et que la voiture est chargée entre-temps, la seule trace est un niveau de
+batterie qui saute en une lecture. Mate mesurait cette charge depuis la lecture précédente, 30 secondes, et
+l'écartait comme impossible. Elle commence maintenant à la première lecture du niveau dont elle est partie ;
+son début et sa durée sont une borne, pas les vrais. *Paramètres → Récupérer les charges manquées* la trouve
+aussi, même une charge perdue avant la 5.2.1 (@matttiaromano, #501).
+
+### Nouveautés de la version 5.2.0
+
+**La tendance de la consommation avec la température est une courbe, et ses nombres arrivent dans Home
+Assistant.** Dans *Statistiques*, la tendance de *Consommation en fonction de la température
+extérieure* était une droite ; c'est maintenant une courbe, a·T³ + b·T² + c·T + d, tracée seulement
+entre le trajet le plus froid et le plus chaud. Sous le graphique, la formule avec ses quatre nombres et
+son r². Avec MQTT activé, les mêmes nombres deviennent les capteurs `Consumption Trend a`…`d`, et sur
+une voiture à prolongateur d'autonomie `Fuel Trend a`…`d`, pour qu'une automatisation transforme une
+température prévue en consommation (@hristouzunovaz, D#498).
+
+### Nouveautés de la version 5.1.1
+
+**Les trajets enregistrés avant la 3.10.6 rendent les kilomètres d'un silence.** Jusqu'à la 3.10.6, un
+trajet qui s'ouvrait après un silence du cloud prenait son départ dans la dernière lecture avant le
+silence, et emportait donc les kilomètres parcourus pendant celui-ci : un trajet de 1 km pouvait en
+afficher 59. Au premier démarrage, la 5.1.1 réécrit ces trajets à partir de la lecture qui les a ouverts,
+et déplace les kilomètres dans *Kilomètres mesurés hors contact*, sur *Statistiques* et au-dessus du
+calendrier des *Trajets*. Les trajets enregistrés avec la 3.10.6 ou après ne changent pas (@adoewa, #497).
+
+### Nouveautés de la version 5.1.0
+
+**Un carnet sur la page Entretien.** Notez avec sa date ce qui arrive à la voiture : changements de
+pneus, modifications, pannes, dommages, chacun avec une note et, si vous voulez, son coût. Laissez le
+compteur vide et Mate prend celui qu'il a lu ce jour-là. Un entretien du programme officiel prend aussi
+un coût (D#493, @DanielBrol).
+
+**Pneus été et hiver depuis le carnet.** Les kilomètres de chaque train partent du jour où son entrée dit
+qu'il a été monté : le changement peut tomber un jour différent chaque année, et vous pouvez ajouter les
+kilomètres que chaque train avait faits avant Mate. Les deux jours fixes de la 5.0.0 deviennent une seule
+fois une entrée par changement, avec les mêmes totaux, et leur carte dans *Paramètres* disparaît (D#493).
+
+**La dernière charge à 100 %.** La page *Santé de la batterie* montre la dernière charge terminée à
+100 %, son jour, il y a combien de temps et où. Une batterie LFP a besoin d'une charge à 100 % de temps en
+temps pour que ses cellules s'équilibrent et que son niveau soit bien mesuré ; la page ne fixe pas de
+limite à elle (D#490, @Tommy73LMB05).
+
+### Nouveautés de la version 5.0.1
+
+**Une commande depuis Home Assistant ne perd plus le PIN de la voiture.** Une commande envoyée via MQTT
+pendant que Mate enregistrait une lecture pouvait partir sans PIN et être refusée avec « Vehicle PIN is
+missing », et la lecture de ce moment était perdue (« Frame processing failed »). Le poller de Mate
+utilise désormais sa base de données depuis un seul thread à la fois (@chengler, #495).
+
+### Nouveautés de la version 5.0.0
 
 **Pneus été et hiver, chaque train avec ses kilomètres.** Désactivé tant que vous ne l'activez pas dans
 *Paramètres → 🛞 Pneus été et hiver*. Choisissez le jour de pose des pneus hiver et celui des pneus été ;
@@ -1348,7 +1436,7 @@ ses deux graphiques.
 
 **La langue, la devise et les unités** se changent depuis *Paramètres → 🌍 Langue et Devise* :
 
-- **Langue :** Italiano, English, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština.
+- **Langue :** Italiano, English, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština, Hrvatski.
   *(Un manuel écrit comme celui-ci existe en français, anglais, italien, allemand et espagnol.)*
 - **Devise :** pour les coûts (€, £, …).
 - **Unités :** métriques (km, °C) ou impériales UK/US (miles, °F). Les données restent toujours enregistrées
@@ -1776,9 +1864,17 @@ terminés — pas le compteur de la voiture) et nombre de trajets,
 recharge**, avec les **tendances** correspondantes (efficacité et récupération dans le temps). Les totaux
 incluent désormais une carte **Total V2L** avec l'énergie cumulée soutirée via V2L sur tout l'historique.
 
-**Consommation en fonction de la température extérieure 🆕** — un point par trajet terminé : sa
-consommation face à la température de l'air dans laquelle il a été parcouru, avec une ligne de
-tendance en pointillés qui les traverse. C'est la réponse à la question que se pose tout propriétaire
+**Consommation en fonction de la température extérieure 🆕** — un point par trajet d'au moins 3 km des deux dernières années (un trajet fusionné est un seul
+point) : sa consommation, celle qu'affiche *Trajets*, face à la température de l'air dans laquelle il a
+été parcouru, avec une courbe de
+tendance en pointillés qui les traverse, a·T³ + b·T² + c·T + d avec T en °C, tracée entre le trajet le
+plus froid et le plus chaud. Sous le graphique figurent ses quatre nombres et son r² (la part de la
+dispersion que la courbe explique, de 0 à 1) ; elle apparaît à partir de 8 trajets sur au moins 4
+températures différentes. Les trajets longs pèsent davantage, si bien que la courbe se lit comme
+l'énergie par kilomètre réellement parcouru. La bande ombrée autour d'elle dit à quel point la courbe
+est sûre : avec 95 % de confiance la tendance réelle s'y trouve, étroite là où les trajets ont été
+nombreux. En pointant le graphique, un encadré donne la température sous le curseur et la valeur de
+la courbe à cet endroit, avec son ± ; sur un point, il liste aussi ses trajets. Sur une voiture à prolongateur d'autonomie, l'essence a la sienne. C'est la réponse à la question que se pose tout propriétaire
 quand le froid arrive — *combien MA voiture consomme-t-elle vraiment à 5 °C ?* — à partir de votre
 conduite et non d'un tableau. Il faut que les trajets portent une température extérieure (voir
 *Aperçu*) ; sur des données réalistes, la tendance se lit après un mois de conduite environ.
@@ -1946,6 +2042,11 @@ tout : une mesure n'a pas de dispersion à rapporter.
 C'est donc une **estimation** — pas un diagnostic de laboratoire — et elle se stabilise à mesure que les
 recharges s'accumulent.
 
+**Dernière charge à 100 %.** En haut de la page : la dernière charge terminée à 100 %, avec son jour,
+il y a combien de jours et où, nommée comme sur *Recharges*. Une charge arrêtée à 99,9 % n'en est pas
+une. Une batterie LFP est chargée à 100 % de temps en temps pour que ses cellules s'équilibrent et que
+son niveau soit bien mesuré ; la fréquence vous revient, la page ne fixe pas de seuil (D#490, @Tommy73LMB05).
+
 ### Entretien
 **(menu : Entretien)** — Les **échéances d'entretien** de votre voiture, basées sur le **programme officiel de
 votre modèle** (T03, B05, B10, C10). Pour chaque intervention (ex. révision, liquide de frein, filtre
@@ -1960,13 +2061,18 @@ car c'est la première échéance atteinte qui compte.
 - La **date d'immatriculation / de livraison est désormais modifiable** : cliquez sur le **✏️** à côté de la
   date enregistrée pour corriger une erreur (la nouvelle valeur écrase l'ancienne).
 - Les distances respectent l'unité choisie (km ou miles).
-- **Pneus été et hiver** (désactivé tant que vous ne l'activez pas dans *Paramètres → 🛞 Pneus été et
-  hiver*) : choisissez le jour de pose des pneus hiver et celui des pneus été ; les jours se répètent
-  chaque année et appartiennent à la voiture sélectionnée. La page affiche alors une carte 🛞 avec le
-  train monté aujourd'hui, les kilomètres de cette saison et le total de chaque train, comptés depuis
-  le compteur kilométrique enregistré par Mate, saisons passées comprises. Les jours sans relevé ne sont
-  pas estimés : la distance va au jour où arrive le relevé suivant. Le 29 février ne peut pas être
-  choisi (D#493, @DanielBrol).
+- **Carnet** (D#493, @DanielBrol) : **+ Ajouter** enregistre une entrée avec son type (pneus hiver
+  montés, pneus été montés, modification, panne, dommage, autre), sa date, le compteur, le coût et une
+  note. Un compteur laissé vide est celui que Mate a lu ce jour-là, ou le dernier jour avant avec un
+  relevé. 🗑 supprime une entrée. Un entretien du programme prend aussi un coût. Les coûts restent sur
+  cette page : ils ne s'ajoutent pas aux coûts des recharges.
+- **Pneus été et hiver** : la carte 🛞 apparaît avec la première entrée de pneus du carnet. Elle montre
+  le train monté, les kilomètres de cette saison et le total de chaque train. Chaque train compte depuis
+  le jour où son entrée dit qu'il a été monté ; avant la première entrée aucun train n'est connu et rien
+  n'est compté. Les jours sans relevé ne sont pas estimés : la distance va au jour du relevé suivant.
+  *Kilomètres de chaque train avant Mate* ajoute ce que chaque train avait fait avant le premier relevé
+  de Mate. Si vous utilisiez les deux jours fixes de la 5.0.0, Mate les a changés une fois en entrées,
+  avec les mêmes totaux.
 
 ### Commandes
 **(menu : Commandes)** — Les **commandes à distance**. D'ici, vous pouvez :
@@ -2216,7 +2322,7 @@ Envoie la télémétrie de la voiture à ABRP pour la planification d'itinérair
 
 ### MQTT → Home Assistant
 Publie l'état de la voiture (charge, autonomie, position, portes, état de charge…) sous forme d'**entités dans
-Home Assistant**, avec **auto-discovery**. Vous pouvez aussi **commander** la voiture depuis les entités de HA — y compris une **limite de charge** (`number` modifiable) pour régler le SoC cible et une entité **Programmation de charge** (`text` modifiable) qui accepte un plan JSON pensé pour les automatisations (`{"start":"23:00","soc":90}` — chaque champ est optionnel, et ce que vous omettez reste inchangé). Les réglages de climatisation sont également exposés : **Vitesse de ventilation** (`number` modifiable, 1–7, ou plus si la voiture en a plus, p. ex. 1–9), **Recyclage** (`switch` modifiable) et **Mode climatisation** (capteur : AUTO / Refroidissement / Chauffage / Ventilation). Trois entités V2L en lecture seule sont aussi publiées : **`V2L Active`** (binary sensor), **`V2L Power`** (W) et **`V2L Session Energy`** (Wh), ainsi qu'un binary sensor **`Ready`** qui s'allume dès que la voiture est sous tension — avant qu'elle ne roule, c'est-à-dire tant qu'une automatisation a encore le temps d'agir. Un capteur **`Sunshade Position`** indique de combien le pare-soleil est ouvert, en % (0 = fermé) ; le binary sensor **`Sunshade`** reste tel quel, allumé dès la moindre ouverture. Sur une voiture à prolongateur d'autonomie, trois capteurs de carburant : **`Fuel Level`** (%), **`Fuel Volume`** (L, les litres comptés par la voiture) et **`Fuel Range`** (km sur le seul carburant) ; un réservoir vide vaut 0, et une voiture 100 % électrique ne les reçoit pas.
+Home Assistant**, avec **auto-discovery**. Vous pouvez aussi **commander** la voiture depuis les entités de HA — y compris une **limite de charge** (`number` modifiable) pour régler le SoC cible et une entité **Programmation de charge** (`text` modifiable) qui accepte un plan JSON pensé pour les automatisations (`{"start":"23:00","soc":90}` — chaque champ est optionnel, et ce que vous omettez reste inchangé). Les réglages de climatisation sont également exposés : **Vitesse de ventilation** (`number` modifiable, 1–7, ou plus si la voiture en a plus, p. ex. 1–9), **Recyclage** (`switch` modifiable) et **Mode climatisation** (capteur : AUTO / Refroidissement / Chauffage / Ventilation). Trois entités V2L en lecture seule sont aussi publiées : **`V2L Active`** (binary sensor), **`V2L Power`** (W) et **`V2L Session Energy`** (Wh), ainsi qu'un binary sensor **`Ready`** qui s'allume dès que la voiture est sous tension — avant qu'elle ne roule, c'est-à-dire tant qu'une automatisation a encore le temps d'agir. Un capteur **`Sunshade Position`** indique de combien le pare-soleil est ouvert, en % (0 = fermé) ; le binary sensor **`Sunshade`** reste tel quel, allumé dès la moindre ouverture. Sur une voiture à prolongateur d'autonomie, trois capteurs de carburant : **`Fuel Level`** (%), **`Fuel Volume`** (L, les litres comptés par la voiture) et **`Fuel Range`** (km sur le seul carburant) ; un réservoir vide vaut 0, et une voiture 100 % électrique ne les reçoit pas. Les quatre nombres de la tendance de la consommation avec la température (voir *Statistiques*) sont les capteurs **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, avec T en °C), et sur une voiture à prolongateur d'autonomie **`Fuel Trend a`**…**`d`** (L/100 km) ; ils ne sont pas arrondis, et leurs attributs donnent `t_min` et `t_max`, les températures sur lesquelles la courbe est calculée (en dehors, c'est une supposition), `n` trajets et `r2`. Ils sont recalculés toutes les 5 minutes, et valent inconnu, jamais 0, tant qu'il n'y a pas de courbe.
 
 Les entités que **votre** voiture ne prend pas en charge ne vous restent pas sur les bras : celles que le
 modèle n'a pas (sièges chauffants, volant…) ne sont jamais créées, et une **entité de température** dont le

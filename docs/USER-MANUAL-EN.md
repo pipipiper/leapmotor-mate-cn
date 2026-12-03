@@ -1,8 +1,92 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.0.0 · **Language:** English
+> **Mate version:** v5.4.0 · **Language:** English
 
-## New in 5.0.0
+## New in 5.4.0
+
+**The times of a recovered charge can be corrected.** A charge marked *✨ auto-detected* starts
+and ends at the two readings Mate saw it between, not when the car really charged. Now *✏️ Correct the
+times* moves its start and end inside that span: energy and battery levels stay as read, and a cost Mate
+computed follows the new start (with a time-of-use tariff the start time counts). A cost typed by hand
+stays as it is. The span can only narrow, so *Recover missed charges* does not find the charge a second
+time; to go back to the full span, delete the charge and recover it again (@matttiaromano, #501).
+
+**Under the temperature chart, the slope of a straight line.** On *Statistics → Consumption vs outside
+temperature*, under the curve, a line says by how many kWh/100 km consumption changes for every
+10 °C warmer according to a straight line through the same trips, with its r². With a range extender
+there is one for fuel too. It is not sent to Home Assistant (D#498).
+
+### New in 5.3.1
+
+**Croatian.** Mate speaks Croatian: *Settings → Language → Hrvatski* (thanks to @daleonidas).
+
+### New in 5.3.0
+
+**The temperature chart reads the right trips, and shows how sure its curve is.** On *Statistics →
+Consumption against outside temperature* each dot is a trip of the last two years with the consumption
+*Trips* shows, a merged trip is one dot, and longer trips weigh more in the curve. A shaded band shows how
+sure the curve is, and pointing at the chart gives the curve's value at that temperature with its ±. The
+four numbers that go to Home Assistant are fitted the same way (@arekm, #503).
+
+**Merged trips of a range extender, and lighter pages.** A merged trip refuelled between its segments no
+longer counts the refuel as petrol burned, and one whose generator ran in any segment has no electric
+consumption. *Overview*, *Trips* and a trip's page read only the history around the trips they show
+(@arekm, #502).
+
+**New trips are filled in again after a busy night.** When the database was busy at the wrong moment, the
+outside temperature, elevation and getEC of new trips stopped until Mate was restarted; the next sweep now
+fills them in (@arekm, #504).
+
+### New in 5.2.1
+
+**A charge behind a frozen frame is no longer thrown away.** When the cloud keeps serving the same data for
+days and the car is charged in the meantime, the only trace is a battery level that jumps in one poll. Mate
+measured that charge from the poll before, 30 seconds, and threw it away as impossible. It now starts at the
+first reading of the level it started from; its start and length are a bound, not the real ones. *Settings →
+Recover missed charges* finds it too, also for a charge lost before 5.2.1 (@matttiaromano, #501).
+
+### New in 5.2.0
+
+**The consumption-vs-temperature trend is a curve, and its numbers reach Home Assistant.** On
+*Statistics*, the trend through *Consumption against outside temperature* was a straight line; it is
+now a curve, a·T³ + b·T² + c·T + d, drawn only between the coldest and the warmest trip. Under the
+chart, the formula with its four numbers and its r². With MQTT on, the same numbers become the sensors
+`Consumption Trend a`…`d`, and on a range extender `Fuel Trend a`…`d`, so an automation can turn a
+forecast temperature into a consumption (@hristouzunovaz, D#498).
+
+### New in 5.1.1
+
+**Trips recorded before 3.10.6 give back the kilometres of a silence.** Until 3.10.6, a trip that opened
+after the cloud had been silent took its start from the last reading before the silence, so it carried
+the kilometres driven during it: a 1 km trip could read 59 km. On its first start 5.1.1 rewrites those
+trips from the reading that opened them, and moves the kilometres to *Kilometres measured while out of
+contact*, on *Statistics* and above the *Trips* calendar. Trips recorded with 3.10.6 or later do not
+change (@adoewa, #497).
+
+### New in 5.1.0
+
+**A log book on the Maintenance page.** Record what happens to the car with its date: tyre changes,
+modifications, breakdowns, damage, each with a note and, if you want, what it cost. Leave the odometer
+blank and Mate uses the one it read that day. A service of the official schedule takes a cost too
+(D#493, @DanielBrol).
+
+**Summer and winter tyres from the log book.** Each set's kilometres now start on the day its entry says
+it went on, so the change can fall on a different day every year, and you can add the kilometres each
+set did before Mate. The two fixed days of 5.0.0 are turned once into one entry per change, with the
+same totals, and their card in *Settings* is gone (D#493).
+
+**The last charge to 100%.** The *Battery health* page shows the last charge that ended at 100%, its
+day, how long ago and where. An LFP battery needs one now and then so its cells balance and its charge
+level is measured right; the page sets no limit of its own (D#490, @Tommy73LMB05).
+
+### New in 5.0.1
+
+**A Home Assistant command no longer loses the car's PIN.** A command sent over MQTT while Mate was
+saving a reading could go out without the PIN and be refused with "Vehicle PIN is missing", and the
+reading of that moment was lost ("Frame processing failed"). Mate's poller now uses its database from one
+thread at a time (@chengler, #495).
+
+### New in 5.0.0
 
 **Summer and winter tyres, each set with its own kilometres.** Off unless you switch it on in *Settings →
 🛞 Summer and winter tyres*. Choose the day the winter tyres go on and the day the summer ones go on; the
@@ -1240,7 +1324,7 @@ current month. **Battery health** does the same with the views picked on its two
 
 **Language, currency and units** are changed from *Settings → 🌍 Language & Currency*:
 
-- **Language:** English, Italiano, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština.
+- **Language:** English, Italiano, Français, Deutsch, Polski, Nederlands, Português, Español, Čeština, Hrvatski.
   *(A written manual like this one exists in English, Italian, French, German and Spanish.)*
 - **Currency:** for costs (€, £, …).
 - **Units:** metric (km, °C) or imperial UK/US (miles, °F). The data is always stored in km/°C; only
@@ -1635,8 +1719,15 @@ odometer) and number of trips,
 with the related **trends** (efficiency and regen over time). The totals also include a **Total V2L**
 card showing the cumulative energy drawn via V2L over all time.
 
-**Consumption against outside temperature 🆕** — one dot per finished trip: its consumption against
-the air temperature it was driven in, with a dashed trend line through them. It answers the question
+**Consumption against outside temperature 🆕** — one dot per trip of at least 3 km from the last two years (a merged trip is one dot): its
+consumption, the one *Trips* shows, against the air temperature it was driven in, with a dashed trend curve through them,
+a·T³ + b·T² + c·T + d with T in °C, drawn between the coldest and the warmest trip. Under the chart
+are its four numbers and its r² (how much of the spread the curve explains, from 0 to 1); it appears
+with at least 8 trips on at least 4 different temperatures. Longer trips weigh more, so the curve
+reads as the energy per kilometre actually driven. The shaded band around it is how sure the curve is:
+with 95 % confidence the true trend lies inside it, narrow where there were many trips. Point at the
+chart and a box gives the temperature under the cursor and the curve's value there, with its ±; on a
+dot it also lists that dot's trips. On a range extender petrol has its own. It answers the question
 every owner asks when the cold arrives — *how much does my car really drink at 5 °C?* — out of your
 own driving rather than a table. It needs the trips to carry an outside temperature (see *Overview*),
 and on realistic data the pattern is legible after about a month of driving.
@@ -1787,6 +1878,11 @@ measurement has no spread to report.
 
 It is an **estimate**, then — not a laboratory diagnosis — and it settles as charges accumulate.
 
+**Last charge to 100%.** At the top of the page: the last closed charge that ended at 100%, with its
+day, how many days ago and where, named as on *Charges*. A charge that stopped at 99.9% is not one.
+An LFP battery is charged to 100% now and then so its cells balance and the charge level is measured
+right; how often is your call, and the page sets no threshold (D#490, @Tommy73LMB05).
+
 ### Maintenance
 **(menu: Maintenance)** — The **maintenance due dates** for your car, based on the **official schedule
 for your model** (T03, B05, B10, C10). For each service item (e.g. service, brake fluid, cabin
@@ -1800,12 +1896,16 @@ because whatever comes first is what's due.
 - The **registration / delivery date is now editable**: click the **✏️** next to the saved date to
   correct a mistake (the new value overwrites the old one).
 - The distances respect the chosen unit (km or miles).
-- **Summer and winter tyres** (off unless switched on in *Settings → 🛞 Summer and winter tyres*):
-  choose the day the winter tyres go on and the day the summer ones go on; the days repeat every
-  year and belong to the selected car. The page then shows a 🛞 card with the set on the car today,
-  the kilometres of this season and the total of each set, counted from the odometer Mate has stored,
-  past seasons included. Days without a reading are not estimated: the distance across them goes to
-  the day the next reading arrives. 29 February cannot be chosen (D#493, @DanielBrol).
+- **Log book** (D#493, @DanielBrol): **+ Add** records an entry with its type (winter tyres fitted,
+  summer tyres fitted, modification, breakdown, damage, other), date, odometer, cost and note. A blank
+  odometer is the one Mate read that day, or the last day before it with a reading. 🗑 deletes an entry.
+  A service of the schedule takes a cost too. Costs stay on this page: they are not added to the charging costs.
+- **Summer and winter tyres**: the 🛞 card appears with the first tyre entry of the log book. It shows
+  the set on the car, this season's kilometres and each set's total. Each set counts from the day its
+  entry says it went on; before the first entry no set is known and nothing is counted. Days without a
+  reading are not estimated: the distance across them goes to the day the next reading arrives.
+  *Kilometres each set did before Mate* adds what each set had done before Mate's first reading. If you
+  used the two fixed days of 5.0.0, Mate turned them into entries once, with the same totals.
 
 ### Commands
 **(menu: Commands)** — The **remote commands**. From here you can:
@@ -2045,7 +2145,7 @@ Sends the car's telemetry to ABRP for real-time trip planning.
 
 ### MQTT → Home Assistant
 Publishes the car's status (charge, range, position, doors, charge status…) as **entities in Home
-Assistant**, with **auto-discovery**. You can also **command** the car from the HA entities — including a writable **Charge Limit** number to set the target SoC, a writable **Charge Schedule** text entity that takes a JSON plan for automations (`{"start":"23:00","soc":90}` — every key optional, and anything you omit keeps its current value), a writable **Fan Level** number (1–7, or more on a car that has more, such as 1–9), a writable **AC Target Temperature** number (18–32 °C: only the target changes, the climate keeps its mode, fan and recirculation) and a writable **Recirculation** switch, plus a **Climate Mode** sensor (AUTO / Cool / Heat / Vent). The published entities also include three read-only V2L ones: **`V2L Active`** (binary sensor), **`V2L Power`** (W) and **`V2L Session Energy`** (Wh), and a **`Ready`** binary sensor that turns on the moment the car is powered up — before it moves, which is when an automation still has time to act. A **`Sunshade Position`** sensor says how far the sunshade is open, in % (0 = closed); the binary **`Sunshade`** stays as it was, on for any opening. On a range-extender, three fuel sensors: **`Fuel Level`** (%), **`Fuel Volume`** (L, the litres the car counts) and **`Fuel Range`** (km on fuel alone); an empty tank reads 0, and a plain electric car does not get them.
+Assistant**, with **auto-discovery**. You can also **command** the car from the HA entities — including a writable **Charge Limit** number to set the target SoC, a writable **Charge Schedule** text entity that takes a JSON plan for automations (`{"start":"23:00","soc":90}` — every key optional, and anything you omit keeps its current value), a writable **Fan Level** number (1–7, or more on a car that has more, such as 1–9), a writable **AC Target Temperature** number (18–32 °C: only the target changes, the climate keeps its mode, fan and recirculation) and a writable **Recirculation** switch, plus a **Climate Mode** sensor (AUTO / Cool / Heat / Vent). The published entities also include three read-only V2L ones: **`V2L Active`** (binary sensor), **`V2L Power`** (W) and **`V2L Session Energy`** (Wh), and a **`Ready`** binary sensor that turns on the moment the car is powered up — before it moves, which is when an automation still has time to act. A **`Sunshade Position`** sensor says how far the sunshade is open, in % (0 = closed); the binary **`Sunshade`** stays as it was, on for any opening. On a range-extender, three fuel sensors: **`Fuel Level`** (%), **`Fuel Volume`** (L, the litres the car counts) and **`Fuel Range`** (km on fuel alone); an empty tank reads 0, and a plain electric car does not get them. The four numbers of the consumption-vs-temperature trend (see *Statistics*) are the sensors **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, with T in °C), and on a range extender **`Fuel Trend a`**…**`d`** (L/100 km); they are not rounded, and their attributes give `t_min` and `t_max`, the temperatures the curve was fitted on (outside them it is a guess), `n` trips and `r2`. They are recomputed every 5 minutes, and read unknown, never 0, while there is no curve.
 
 Entities **your** car doesn't support aren't left on your hands: the ones the model lacks (heated seats,
 steering wheel…) are never created, and a **temperature entity** whose sensor the car has never reported

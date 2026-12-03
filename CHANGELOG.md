@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **CN: synchronize upstream v5.4.0 after reviewing both histories (235 upstream + 14 CN commits).**
+  Preserve China authentication, telemetry, T03 parking and maps; carry tyre alarms through the shared
+  snapshot, map the new MQTT temperature command to CN permissions, and complete Chinese strings.
+  See [the commit and data-upgrade review](docs/upstream-sync/2026-11-27-review.md).
+
 - **CN T03 parking in N no longer starts a phantom trip.** Stationary neutral uses the
   parked cadence and the usual trip-end confirmation/READY rules, while the gear still reads N.
   Restart recovery, charging detection, the Overview and MQTT use the same model-specific state;
@@ -14,6 +19,93 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   SoC still rejects the frame, and numbered placeholders in named-SoC frames remain untrusted.
 - **Overlapping car-picture refreshes publish complete packages.** Background and manual EU refreshes
   use separate staging files; a failed replacement keeps the existing package and removes its staging file.
+## [5.4.0] — 2026-11-26
+
+See [the notes](docs/releases/v5.4.0.md).
+
+- **The times of a charge Mate recovered can be corrected** ([#501](https://github.com/ProtossBlaster/leapmotor-mate/issues/501)).
+  On a charge marked *auto-detected*, *Correct the times* narrows its start and end inside the
+  span Mate measured; energy and SoC stay as read, a computed cost follows the new start.
+- **The slope of a straight line under the temperature chart** ([D#498](https://github.com/ProtossBlaster/leapmotor-mate/discussions/498)).
+  *Statistics → Consumption against outside temperature* also says how many kWh/100 km a straight line
+  adds for every 10 °C warmer, with its r². It is not sent to Home Assistant.
+
+## [5.3.1] — 2026-11-25
+
+See [the notes](docs/releases/v5.3.1.md).
+
+- **Croatian is the tenth language** ([#506](https://github.com/ProtossBlaster/leapmotor-mate/pull/506), @daleonidas).
+  *Settings → Language → Hrvatski*; the setup wizard follows a browser set to Croatian.
+
+## [5.3.0] — 2026-11-25
+
+See [the notes](docs/releases/v5.3.0.md).
+
+- **The temperature chart reads the right trips, and shows how sure its curve is** ([#503](https://github.com/ProtossBlaster/leapmotor-mate/pull/503), @arekm).
+  Two years of trips, a merged trip as one dot, each dot with the consumption *Trips* shows, the curve weighted by
+  distance, a 95 % band around it and a box with the curve's value under the cursor.
+- **Merged range-extender trips and lighter pages** ([#502](https://github.com/ProtossBlaster/leapmotor-mate/pull/502), @arekm).
+  A refuel between segments is no longer petrol burned; a generator in any segment leaves no electric figure; pages
+  read only the history around the trips they show.
+- **Background sweeps restart after a failed write** ([#504](https://github.com/ProtossBlaster/leapmotor-mate/pull/504), @arekm).
+  A busy database no longer stops getEC and elevation for new trips until a restart.
+
+## [5.2.1] — 2026-11-24
+
+See [the notes](docs/releases/v5.2.1.md).
+
+- **A charge behind a frozen frame is no longer thrown away** ([#501](https://github.com/ProtossBlaster/leapmotor-mate/issues/501), @matttiaromano).
+  A charge rebuilt from a jump in the battery level was measured from the poll before it, 30 s, and thrown away as
+  1512 kW; it now starts at the first reading of the level it started from. *Recover missed charges* finds it too
+  on a car without a frame clock (T03).
+
+## [5.2.0] — 2026-11-22
+
+See [the notes](docs/releases/v5.2.0.md).
+
+- **The consumption-vs-temperature trend is a curve** ([D#498](https://github.com/ProtossBlaster/leapmotor-mate/discussions/498), @hristouzunovaz).
+  On Statistics the straight line becomes a cubic, a·T³ + b·T² + c·T + d with T in °C, drawn between the coldest
+  and the warmest trip, with its four numbers and r² under the chart. It needs 8 trips on 4 different temperatures.
+- **Its numbers go to Home Assistant**: MQTT sensors `Consumption Trend a`…`d` (kWh/100 km) and, on a range
+  extender, `Fuel Trend a`…`d` (L/100 km), unrounded, with `t_min`, `t_max`, `n` and `r2` as attributes; unknown,
+  never 0, while there is no curve. The web computes them every 5 minutes, the poller publishes them.
+
+## [5.1.1] — 2026-11-21
+
+See [the notes](docs/releases/v5.1.1.md).
+
+- **Trips recorded before 3.10.6 give back the kilometres of a silence** ([#497](https://github.com/ProtossBlaster/leapmotor-mate/issues/497), @adoewa).
+  A trip that opened after the cloud had been quiet took its start from the last reading before the silence, so it
+  carried the kilometres driven during it (a 1 km trip stored as 59 km). 3.10.6 stopped this for new trips (#244);
+  on the first start, 5.1.1 rewrites the older ones the same way and moves those kilometres to the ones
+  measured while out of contact.
+
+## [5.1.0] — 2026-11-20
+
+See [the notes](docs/releases/v5.1.0.md).
+
+- **A log book on the Maintenance page** ([D#493](https://github.com/ProtossBlaster/leapmotor-mate/discussions/493), @DanielBrol).
+  Tyre changes, modifications, breakdowns and damage, each with date, odometer, note and cost; a service of the
+  schedule takes a cost too. New column `maintenance_logs.cost`.
+- **Summer and winter tyres are counted from the log book**, so the change can fall on a different day every year, plus
+  the kilometres each set did before Mate. 5.0.0's two fixed days become entries once, same totals; their Settings card is gone.
+- **The Battery health page shows the last charge that ended at 100%** ([D#490](https://github.com/ProtossBlaster/leapmotor-mate/discussions/490), @Tommy73LMB05).
+
+## [5.0.2] — 2026-11-19
+
+See [the notes](docs/releases/v5.0.2.md).
+
+- **5.0.1's fix uses a module the desktop app declares.** The #495 fix used Python's `inspect`, which is not
+  in the list of modules MateDesktop is built with; it now uses `types`. Same behaviour as 5.0.1.
+
+## [5.0.1] — 2026-11-19
+
+See [the notes](docs/releases/v5.0.1.md).
+
+- **A Home Assistant command no longer loses the car's PIN** ([#495](https://github.com/ProtossBlaster/leapmotor-mate/issues/495), @chengler).
+  A command sent over MQTT while Mate was saving a reading could go out with no PIN ("Vehicle PIN is missing"), and
+  that reading was lost ("Frame processing failed"). The poller now uses its database from one thread at a time.
+
 ## [5.0.0] — 2026-11-17
 
 See [the notes](docs/releases/v5.0.0.md).

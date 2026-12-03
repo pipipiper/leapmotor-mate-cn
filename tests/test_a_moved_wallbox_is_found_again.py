@@ -113,7 +113,7 @@ def _resume(db):
     rec = R.Recorder(db, vehicle_id=1)
     data = types.SimpleNamespace(soc=40, latitude=NEW_HOME[0], longitude=NEW_HOME[1],
                                  charging_status=1, plug_connected=True, charge_deferred=False,
-                                 gear="P", speed_kmh=0)
+                                 gear="P", speed_kmh=0, is_driving=False)
     rec._resume_or_close(data)
     return rec
 
