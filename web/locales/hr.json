@@ -1681,7 +1681,11 @@
     "event_damage": "Oštećenje",
     "event_other": "Ostalo",
     "tyre_prior_title": "Kilometri koje je svaki set prešao prije Matea",
-    "tyre_from_registry": "Promjene dolaze iz Dnevnika održavanja."
+    "tyre_from_registry": "Promjene dolaze iz Dnevnika održavanja.",
+    "hero_model_paint_hint": "Factory paint options come from the purchase catalog for this model year. Other colors come from the 3D model.",
+    "hero_model_factory_paints": "Factory paint options",
+    "hero_model_preview_only_paints": "3D preview only",
+    "hero_model_paint_unavailable": "No 3D preview"
   },
   "months": {
     "full": [

@@ -26,6 +26,53 @@
   let applied = original;
   let previewKey;
   let wants3D = false;
+  let geometryDatabase;
+  const geometryByFrame = new WeakMap();
+
+  function openGeometryDatabase() {
+    if (!geometryDatabase) geometryDatabase = new Promise(resolve => {
+      const request = indexedDB.open('mate-car-model', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('geometry');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = request.onblocked = () => resolve(null);
+    }).catch(() => null);
+    return geometryDatabase;
+  }
+
+  async function serveGeometry(viewer, path, port) {
+    const entry = geometryByFrame.get(viewer);
+    const kind = typeof path === 'string' && path.match(/_(starter|full)_car\.fbx$/)?.[1];
+    const version = kind && Object.hasOwn(entry.versions, path) && entry.versions[path];
+    let blob = null;
+    try {
+      if (!version || !entry.scope || entry.scope !== previewKey || version[1] > 16 * 1024 * 1024) return;
+      const [checksum, size] = version;
+      const key = JSON.stringify([entry.scope, path, checksum]);
+      const database = await openGeometryDatabase();
+      if (!database) return;
+      const saved = await new Promise((resolve, reject) => {
+        const request = database.transaction('geometry').objectStore('geometry').get(kind);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      if (saved?.key === key && saved.blob?.size === size) {
+        blob = saved.blob;
+        return;
+      }
+      const response = await fetch('api/car-model-assets/' + entry.ticket + '/' + path);
+      if (!response.ok || response.redirected) return;
+      const downloaded = await response.blob();
+      if (downloaded.size !== size || entry.scope !== previewKey) return;
+      blob = downloaded;
+      // Keep the last starter and full geometry per site to bound the storage used.
+      database.transaction('geometry', 'readwrite').objectStore('geometry').put({ key, blob }, kind);
+    } catch {
+      // The renderer can still request the asset directly.
+    } finally {
+      port.postMessage(blob);
+      port.close();
+    }
+  }
 
   function collapseModel(restoreFocus = false) {
     if (!viewport.matches(':modal')) return;
@@ -73,7 +120,7 @@
   function restorePreview(selection) {
     if (!previewKey) return;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(previewStorage) || 'null');
+      const saved = JSON.parse(localStorage.getItem(previewStorage) || 'null');
       if (saved?.key !== appearanceKey(selection)) return;
       preview.src = saved.image;
       preview.hidden = false;
@@ -85,7 +132,7 @@
         updateAppearance(selection);
       }
     } catch {
-      // Tab storage may be unavailable.
+      // Site storage may be unavailable.
     }
   }
 
@@ -94,17 +141,36 @@
       || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)) return;
     try {
       const catalog = { variants: [...variants], backgrounds, labels: backgroundLabels };
-      sessionStorage.setItem(previewStorage, JSON.stringify({ key: appearanceKey(applied), image, catalog }));
+      localStorage.setItem(previewStorage, JSON.stringify({ key: appearanceKey(applied), image, catalog }));
     } catch {
-      // Tab storage may be unavailable.
+      // Site storage may be unavailable.
     }
   }
 
   function updatePaint(value) {
-    const paints = variants.get(variantSelect.value)?.paints || [];
-    paintSelect.closest('label').hidden = !paints.length;
-    paintSelect.replaceChildren(new Option(paintSelect.dataset.default, ''),
-      ...paints.map(paint => new Option(paint.label, paint.id)));
+    const variant = variants.get(variantSelect.value);
+    const paints = variant?.paints || [];
+    const factoryPaints = variant?.factoryPaints || [];
+    paintSelect.closest('label').hidden = !paints.length && !factoryPaints.length;
+    paintSelect.replaceChildren(new Option(paintSelect.dataset.default, ''));
+    if (factoryPaints.length) {
+      const factory = document.createElement('optgroup');
+      factory.label = paintSelect.dataset.factory;
+      for (const { label, paint } of factoryPaints) {
+        const option = new Option(paint == null ? label + ' · ' + paintSelect.dataset.unavailable : label, paint ?? '');
+        option.disabled = paint == null;
+        factory.append(option);
+      }
+      const factoryIds = new Set(factoryPaints.map(color => color.paint));
+      const preview = document.createElement('optgroup');
+      preview.label = paintSelect.dataset.preview;
+      preview.append(...paints.filter(paint => !factoryIds.has(paint.id))
+        .map(paint => new Option(paint.label, paint.id)));
+      paintSelect.append(factory);
+      if (preview.children.length) paintSelect.append(preview);
+    } else {
+      paintSelect.append(...paints.map(paint => new Option(paint.label, paint.id)));
+    }
     if (paints.some(paint => String(paint.id) === value)) paintSelect.value = value;
   }
 
@@ -122,8 +188,9 @@
       new Option(backgroundSelect.dataset[background] || backgroundLabels[background] || background, background)));
     backgroundSelect.value = selection.background;
     form.hidden = false;
-    appearance.hidden = !wants3D || (variants.size <= 1 && !variants.get('')?.paints.length
-      && backgrounds.length <= 1);
+    const base = variants.get('');
+    appearance.hidden = !wants3D || (variants.size <= 1 && !base?.paints.length
+      && !base?.factoryPaints?.length && backgrounds.length <= 1);
   }
 
   function finishLoading() {
@@ -163,9 +230,14 @@
   }
 
   function fail() {
+    const recoverSavedAppearance = load?.frame && load.recoverSavedAppearance;
     finishLoading();
     if (!wants3D) return;
-    if (frame) {
+    if (recoverSavedAppearance && !frame) {
+      show3D(original);
+      return;
+    }
+    if (frame || !preview.hidden) {
       status.textContent = status.dataset.appearanceFailed;
     } else {
       preference('', '2d');
@@ -173,7 +245,7 @@
     }
   }
 
-  async function show3D(selection) {
+  async function show3D(selection, recoverSavedAppearance = false) {
     if (!vehicleId || load) return;
     const request = { controller: new AbortController(), timeout: setTimeout(fail, 90000) };
     load = request;
@@ -184,7 +256,8 @@
         method: 'POST', signal: request.controller.signal,
       });
       if (!response.ok) throw new Error('Car model unavailable');
-      const { ticket, variants: choices, backgrounds: availableBackgrounds, backgroundLabels: labels } = await response.json();
+      const { ticket, geometry, variants: choices, backgrounds: availableBackgrounds,
+        backgroundLabels: labels } = await response.json();
       if (load !== request) return;
       if (!/^[A-Za-z0-9_-]{32}$/.test(ticket)) throw new Error('Invalid package ticket');
       request.variants = new Map(choices.map(choice => [choice.id, choice]));
@@ -195,13 +268,16 @@
         ? selection.paint : '';
       const background = availableBackgrounds.includes(selection.background) ? selection.background : 'transparent';
       request.selection = { variant, paint, background };
-      if (wants3D && !frame && form.hidden) {
+      request.recoverSavedAppearance = recoverSavedAppearance
+        && (variant !== original.variant || paint !== original.paint || background !== original.background);
+      if (wants3D && !frame) {
         variants = request.variants;
         backgrounds = request.backgrounds;
         backgroundLabels = request.backgroundLabels;
         updateAppearance(request.selection);
       }
       const params = new URLSearchParams({ origin: location.origin });
+      if (geometry && Object.keys(geometry).length) params.set('geometry', '1');
       if (variant) params.set('variant', variant);
       if (paint) params.set('paint', paint);
       if (background !== 'transparent') params.set('background', background);
@@ -211,6 +287,7 @@
       viewer.tabIndex = -1;
       viewer.title = status.dataset.viewerTitle;
       viewer.src = 'api/car-model-assets/' + ticket + '/index.html?' + params;
+      geometryByFrame.set(viewer, { ticket, versions: geometry || {}, scope: previewKey });
       request.frame = viewer;
       viewport.append(viewer);
     } catch {
@@ -232,7 +309,7 @@
     form.hidden = true;
     restorePreview(selection);
     if (load) status.textContent = preview.hidden ? status.dataset.loading : '';
-    else show3D(selection);
+    else show3D(selection, true);
   }
 
   function syncVehicle() {
@@ -262,6 +339,7 @@
   });
   button3D.addEventListener('click', () => {
     if (!wants3D) enter3D();
+    else if (!frame && !load) show3D(savedAppearance());
   });
   expandButton.addEventListener('click', () => {
     if (!frame || !wants3D || viewport.matches(':modal')) return;
@@ -286,6 +364,11 @@
   window.addEventListener('message', event => {
     if (event.origin !== 'null' || !event.source) return;
     const state = event.data?.mateCarModel;
+    if (state === 'geometry' && event.ports.length) {
+      const viewer = [load?.frame, frame].find(candidate => candidate?.contentWindow === event.source);
+      if (viewer) serveGeometry(viewer, event.data.path, event.ports[0]);
+      return;
+    }
     if (state === 'escape' && event.source === frame?.contentWindow) {
       collapseModel(true);
       return;

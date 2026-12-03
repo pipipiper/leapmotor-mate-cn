@@ -5448,6 +5448,7 @@ def open_car_model(vehicle_id: int):
                 package = cn_car_model.cache.find(account, ticket)
                 if package:
                     return JSONResponse({"ticket": ticket, "variants": package.choices(),
+                                         "geometry": package.geometry_versions(),
                                          "backgrounds": package.backgrounds,
                                          "backgroundLabels": {key: theme.label for key, theme in package.themes.items()}},
                                         headers={"Cache-Control": "no-store"})
@@ -5498,7 +5499,7 @@ def car_model_asset(request: Request, ticket: str, asset: str, origin: str = "",
         headers["X-Frame-Options"] = "SAMEORIGIN"
     headers["Content-Security-Policy"] = (
         f"sandbox allow-scripts; frame-ancestors 'self' {ancestors}; default-src 'none'; "
-        f"script-src {source} 'unsafe-inline' 'unsafe-eval'; connect-src {source}; "
+        f"script-src {source} 'unsafe-inline' 'unsafe-eval'; connect-src {source} blob:; "
         f"style-src {source} 'unsafe-inline'; img-src {source} data: blob:; "
         f"font-src {source} data:; worker-src {source} blob:; base-uri 'none'; form-action 'none'"
     )

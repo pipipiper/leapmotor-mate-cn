@@ -1,6 +1,7 @@
 (() => {
   const send = state => window.parent.postMessage({ mateCarModel: state }, '*');
   const preparedScenes = new WeakSet();
+  const useGeometryCache = new URLSearchParams(location.search).get('geometry') === '1';
   let framed = false;
   let previewSent = false;
 
@@ -162,6 +163,26 @@
     if (framed && window.innerWidth && window.innerHeight) requestAnimationFrame(() => frameCar(false));
   });
 
+  function cachedGeometry(url) {
+    if (!useGeometryCache) return null;
+    const directory = new URL('./', location.href).href;
+    const absolute = new URL(url, directory).href;
+    if (!absolute.startsWith(directory)) return null;
+    const path = absolute.slice(directory.length);
+    if (!/^[\w-]+\/[\w-]+_(starter|full)_car\.fbx$/.test(path)) return null;
+    return new Promise(resolve => {
+      const channel = new MessageChannel();
+      const finish = blob => {
+        clearTimeout(timeout);
+        channel.port1.close();
+        resolve(blob instanceof Blob ? blob : null);
+      };
+      const timeout = setTimeout(() => finish(null), 20000);
+      channel.port1.onmessage = event => finish(event.data);
+      window.parent.postMessage({ mateCarModel: 'geometry', path }, '*', [channel.port2]);
+    });
+  }
+
   async function prepareWorker() {
     if (!window.mateCarModelHasWorker) return;
     const workerUrl = new URL('./FBX.worker.js', location.href).href;
@@ -179,7 +200,13 @@
         if (isFbxWorker) {
           const post = this.postMessage.bind(this);
           // Leapmotor sends a relative FBX URL. Resolve it before the worker sees it.
-          this.postMessage = url => post(new URL(url, location.href).href);
+          this.postMessage = async url => {
+            const blob = await cachedGeometry(url);
+            // The worker shares the frame's opaque origin and can read its blob URLs.
+            const asset = blob ? URL.createObjectURL(blob) : new URL(url, location.href).href;
+            if (blob) this.addEventListener('message', () => URL.revokeObjectURL(asset), { once: true });
+            post(asset);
+          };
         }
       }
     };
@@ -202,6 +229,14 @@
       // The renderer expects JSON strings. Its asset filenames use inland=0 for China.
       const config = { ...window.mateCarModelConfig };
       await Promise.all([prepareWorker(), prepareTheme(config)]);
+      const fetchAsset = window.fetch.bind(window);
+      window.fetch = async (input, options) => {
+        if ((options?.method || input?.method || 'GET') === 'GET') {
+          const blob = await cachedGeometry(input?.url || input);
+          if (blob) return new Response(blob, { headers: { 'Content-Length': blob.size } });
+        }
+        return fetchAsset(input, options);
+      };
       await window.newInit(JSON.stringify(config), JSON.stringify({
         width: window.innerWidth, height: window.innerHeight, energy: 0, inland: 0,
       }));

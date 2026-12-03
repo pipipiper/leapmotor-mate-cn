@@ -19,12 +19,13 @@ def _package(*, works=True, color_code=25, themes=None):
                 package.writestr(name, body)
         return cn_car_model._open_package(data.getvalue())
 
-    script = """window.newInit = (model, app) => {
+    script = """window.newInit = async (model, app) => {
       const { width, height, inland } = JSON.parse(app);
       const { carType, carTypeCode, colorCode, theme } = JSON.parse(model);
       const selectPaint = row => row.id_TSP===colorCode;
       if (!width || !height || inland !== 0 || carType !== 'B05'
-          || ![{id_TSP: 3}, {id_TSP: 9}, {id_TSP: 25}].some(selectPaint)) return;
+          || ![{id_TSP: 3}, {id_TSP: 4}, {id_TSP: 5}, {id_TSP: 9}, {id_TSP: 11}, {id_TSP: 25},
+               {id_TSP: 26}].some(selectPaint)) return;
       if (carTypeCode === '605Pro') throw new Error('trim unavailable');
       document.body.dataset.model = carTypeCode + ':' + colorCode;
       // SwitchTheme is supported by this renderer fixture.
@@ -43,8 +44,10 @@ def _package(*, works=True, color_code=25, themes=None):
         }},
       };
       const worker = new Worker('./FBX.worker.js');
+      const starter = await fetch('./Lafa5_2026/Lafa5_2026_starter_car.fbx');
+      if (await starter.text() !== 'starter') throw new Error('missing starter geometry');
       worker.onmessage = ({data}) => { if (data === 'model') window.prompt('onFullCarLoaded'); };
-      worker.postMessage('./model.txt');
+      worker.postMessage('./Lafa5_2026/Lafa5_2026_full_car.fbx');
     };""" if works else "window.newInit = () => { throw new Error('renderer test failure'); };"
     renderer = archive({
         "index.html": '<!doctype html><html><head><script src="index.js"></script></head><body></body></html>',
@@ -55,9 +58,12 @@ def _package(*, works=True, color_code=25, themes=None):
     })
     assets = archive({
         "model.txt": "model",
+        "Lafa5_2026/Lafa5_2026_starter_car.fbx": "starter",
+        "Lafa5_2026/Lafa5_2026_full_car.fbx": "model",
         "untrusted.html": "<script>top.bad = true</script>",
         "Lafa5_2026/Lafa5_2026_CarPaintConfig.csv":
-            "id,Desc,id_TSP\n12,Silver,3\n1,Gray,9\n13,Missing,\n21,大地棕,25\n",
+            "id,Desc,id_TSP\n12,星河银,3\n1,Gray,9\n13,Missing,\n14,曦露紫,5\n21,大地棕,25\n"
+            "20,秋月黄,26\n15,漫宇蓝,4\n16,摩卡粉,11\n",
         "Lafa5_2026/Lafa5_2026_0_0_0_515Max.csv": "trim",
         "Lafa5_2026/Lafa5_2026_0_0_0_605Max.csv": "trim",
         "Lafa5_2026/Lafa5_2026_0_0_0_605Pro.csv": "trim",
@@ -208,8 +214,17 @@ def test_ticket_is_issued_only_behind_app_auth(web_model, monkeypatch):
     assert data["backgrounds"] == ["transparent", "daytime", "night", "theme-8", "theme-7", "theme-5"]
     assert data["backgroundLabels"] == {"theme-8": "晴空广场", "theme-7": "雾川雪镜", "theme-5": "余晖石筑"}
     assert data["variants"][0]["paints"] == [
-        {"id": 12, "label": "Silver"}, {"id": 1, "label": "Gray"}, {"id": 21, "label": "风驰灰"},
+        {"id": 12, "label": "星河银"}, {"id": 1, "label": "Gray"}, {"id": 14, "label": "曦露紫"},
+        {"id": 21, "label": "风驰灰"}, {"id": 20, "label": "电掣黄"}, {"id": 15, "label": "星夜蓝"},
+        {"id": 16, "label": "摩根粉"},
     ]
+    assert data["variants"][0]["factoryPaints"] == [
+        {"label": "液态银", "paint": None}, {"label": "电掣黄", "paint": 20},
+        {"label": "风驰灰", "paint": 21}, {"label": "星夜蓝", "paint": 15},
+        {"label": "摩根粉", "paint": 16}, {"label": "星河银", "paint": 12},
+        {"label": "金属黑", "paint": None},
+    ]
+    assert "factoryPaints" not in data["variants"][1]
     assert calls == [("synthetic-account", "synthetic-b")]
     client.cookies.clear()
     root = cn_car_model.ASSET_PREFIX + ticket + "/"
@@ -268,7 +283,8 @@ def test_browser_switches_and_keeps_the_frame_during_a_hero_refresh(web_model, w
     sync_api = pytest.importorskip("playwright.sync_api")
     pw, browser = chromium(sync_api)
     try:
-        page = browser.new_page(viewport={"width": width, "height": 900})
+        context = browser.new_context(viewport={"width": width, "height": 900})
+        page = context.new_page()
         model_requests = []
 
         def serve(route):
@@ -341,7 +357,21 @@ def test_browser_switches_and_keeps_the_frame_during_a_hero_refresh(web_model, w
         sync_api.expect(body).to_have_attribute("data-model", "515Max:25")
         page.locator("[data-model-appearance] summary").click()
         sync_api.expect(page.locator('select[name=variant] option[value=""]')).to_contain_text("515Max")
+        factory = page.locator('select[name=paint] optgroup[label="原厂配置色"]')
+        previews = page.locator('select[name=paint] optgroup[label="仅 3D 预览"]')
+        sync_api.expect(factory.locator("option")).to_have_count(7)
+        sync_api.expect(factory.get_by_text("液态银", exact=False)).to_be_disabled()
+        sync_api.expect(factory.locator('option[value="21"]')).to_have_text("风驰灰")
+        for name, renderer_id in [("电掣黄", 26), ("星夜蓝", 4), ("摩根粉", 11)]:
+            page.locator("select[name=paint]").select_option(label=name)
+            page.locator("[data-model-form] button[type=submit]").click()
+            sync_api.expect(body).to_have_attribute("data-model", f"515Max:{renderer_id}")
+        sync_api.expect(previews.locator('option[value="14"]')).to_have_text("曦露紫")
+        page.locator("select[name=paint]").select_option(label="曦露紫")
+        page.locator("[data-model-form] button[type=submit]").click()
+        sync_api.expect(body).to_have_attribute("data-model", "515Max:5")
         page.locator("select[name=variant]").select_option("605Max")
+        sync_api.expect(factory).to_have_count(0)
         page.locator("select[name=paint]").select_option("1")
         page.locator("select[name=background]").select_option("night")
         page.locator("[data-model-form] button[type=submit]").click()
@@ -371,8 +401,25 @@ def test_browser_switches_and_keeps_the_frame_during_a_hero_refresh(web_model, w
         sync_api.expect(frame).to_have_attribute("data-test-identity", "reusable")
         sync_api.expect(body).to_have_attribute("data-model", "515Max:25")
         assert len(model_requests) == request_count
-        page.wait_for_function("""JSON.parse(sessionStorage.getItem('mate-car-model-preview'))?.image
+        page.wait_for_function("""JSON.parse(localStorage.getItem('mate-car-model-preview'))?.image
             .startsWith('data:image/png;base64,')""")
+        assert sum(url.endswith("_car.fbx") for url in model_requests) == 2
+        # A separate page gets no sessionStorage and a fresh server ticket.
+        cn_car_model.cache.clear()
+        new_tab = context.new_page()
+        new_tab.route("http://testserver/**", serve)
+        first_request = len(model_requests)
+        pending_tab = []
+        new_tab.route("**/api/car-model/1", lambda route: pending_tab.append(route))
+        new_tab.goto("http://testserver/", wait_until="domcontentloaded")
+        sync_api.expect(new_tab.locator("[data-model-preview]")).to_be_visible()
+        sync_api.expect(new_tab.locator("[data-model-status]")).to_be_empty()
+        sync_api.expect(new_tab.locator("[data-model-appearance] summary")).to_be_visible()
+        assert len(pending_tab) == 1
+        serve(pending_tab.pop())
+        sync_api.expect(new_tab.locator("iframe[data-model-ready]")).to_be_visible()
+        assert not any(url.endswith("_car.fbx") for url in model_requests[first_request:])
+        new_tab.close()
         pending_reload = []
         page.route("**/api/car-model/1", lambda route: pending_reload.append(route))
         page.reload(wait_until="domcontentloaded")
@@ -397,10 +444,16 @@ def test_browser_switches_and_keeps_the_frame_during_a_hero_refresh(web_model, w
         sync_api.expect(preview).to_be_hidden()
         sync_api.expect(body).to_have_attribute("data-model", "515Max:25")
         page.unroute("**/api/car-model/1")
+        page.evaluate("""localStorage.setItem('mate-car-model-1-appearance',
+            JSON.stringify({variant:'605Pro', paint:'', background:'transparent'}))""")
+        page.reload()
+        sync_api.expect(body).to_have_attribute("data-model", "515Max:25")
+        sync_api.expect(three_d).to_have_attribute("aria-pressed", "true")
         two_d.click()
         sync_api.expect(frame).to_be_hidden()
         page.reload()
         cn_car_model.cache.clear()
+        page.evaluate("localStorage.removeItem('mate-car-model-preview')")
         package[0] = _package(works=False)
         three_d.click()
         sync_api.expect(page.locator("[data-model-status]")).to_contain_text("3D")

@@ -128,8 +128,12 @@
               <select name="variant" data-default="{{ t('hero_model_original') }}" class="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"></select>
             </label>
             <label data-model-paint-label class="min-w-0 text-xs text-slate-300">
-              {{ t('hero_model_paint') }}
-              <select name="paint" data-default="{{ t('hero_model_default_paint') }}" class="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"></select>
+              <span id="hero-model-paint-label">{{ t('hero_model_paint') }}</span>
+              <select name="paint" aria-labelledby="hero-model-paint-label" aria-describedby="hero-model-paint-hint"
+                      data-factory="{{ t('hero_model_factory_paints') }}" data-preview="{{ t('hero_model_preview_only_paints') }}"
+                      data-unavailable="{{ t('hero_model_paint_unavailable') }}"
+                      data-default="{{ t('hero_model_default_paint') }}" class="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"></select>
+              <span id="hero-model-paint-hint" class="mt-1 block text-slate-400">{{ t('hero_model_paint_hint') }}</span>
             </label>
             <label class="min-w-0 text-xs text-slate-300 sm:col-span-2">
               {{ t('hero_model_background') }}

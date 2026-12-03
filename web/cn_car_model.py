@@ -30,6 +30,18 @@ ASSET_MIME = {
     ".woff": "font/woff", ".woff2": "font/woff2",
 }
 
+# Leapmotor purchase catalog, 2026 Lafa5 515 Max (Lafa5-0010):
+# https://carod-center.leapmotor.cn/vehicleProduct/getVehicleProductConfig?carType=Lafa5-251126-Lafa5-0010
+LAFA5_515_MAX_FACTORY_PAINTS = ("液态银", "电掣黄", "风驰灰", "星夜蓝", "摩根粉", "星河银", "金属黑")
+# The 2026 Lafa5 material table uses different names for these paint presets.
+# Match both the material name and renderer ID before using the catalog name.
+LAFA5_PAINT_LABELS = {
+    ("25", "大地棕"): "风驰灰",
+    ("26", "秋月黄"): "电掣黄",
+    ("4", "漫宇蓝"): "星夜蓝",
+    ("11", "摩卡粉"): "摩根粉",
+}
+
 def preview_key(vehicle, get_account):
     from api_backend import is_china
 
@@ -95,8 +107,8 @@ def _paint_options(assets, family, uses_tsp):
         paint_id = row.get("id") or ""
         if re.fullmatch(r"[0-9]{1,8}", paint_id) and re.fullmatch(r"[0-9]{1,8}", paint):
             label = row.get("Desc") or paint_id
-            if family == "Lafa5_2026" and uses_tsp and paint == "25" and label == "大地棕":
-                label = "风驰灰"
+            if family == "Lafa5_2026" and uses_tsp:
+                label = LAFA5_PAINT_LABELS.get((paint, label), label)
             options[int(paint_id)] = (int(paint), label)
     return options
 
@@ -221,11 +233,29 @@ class ModelPackage:
             self.variants[trim] = Appearance(config, trim, paints[directory])
 
     def choices(self):
-        return [
-            {"id": key, "label": variant.label,
-             "paints": [{"id": color, "label": label} for color, (_, label) in variant.paints.items()]}
-            for key, variant in self.variants.items()
-        ]
+        choices = []
+        for key, variant in self.variants.items():
+            paints = [{"id": color, "label": label} for color, (_, label) in variant.paints.items()]
+            choice = {"id": key, "label": variant.label, "paints": paints}
+            config = variant.config
+            if (config["carType"], config["year"], config["carTypeCode"], config["rudder"]) == (
+                "B05", 2026, "515Max", 0
+            ):
+                # Material labels are normalized before matching the purchase catalog.
+                paint_ids = {paint["label"]: paint["id"] for paint in paints}
+                choice["factoryPaints"] = [
+                    {"label": label, "paint": paint_ids.get(label)} for label in LAFA5_515_MAX_FACTORY_PAINTS
+                ]
+            choices.append(choice)
+        return choices
+
+    def geometry_versions(self):
+        return {
+            member.filename: [f"{member.CRC:08x}-{member.file_size:x}", member.file_size]
+            for member in self.assets.infolist()
+            if re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+_(?:starter|full)_car\.fbx",
+                            member.filename)
+        }
 
     def _paint_code(self, selection, paint, variant):
         if paint is not None:
