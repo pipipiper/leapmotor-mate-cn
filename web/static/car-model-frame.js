@@ -1,9 +1,57 @@
 (() => {
   const send = state => window.parent.postMessage({ mateCarModel: state }, '*');
   const preparedScenes = new WeakSet();
-  const useGeometryCache = new URLSearchParams(location.search).get('geometry') === '1';
+  const params = new URLSearchParams(location.search);
+  const useGeometryCache = params.get('geometry') === '1';
+  const chargeModes = new Set(['off', 'plugged', 'charging']);
+  let chargeState = chargeModes.has(params.get('charge')) ? params.get('charge') : 'off';
+  const chargerStates = new WeakMap();
+  const waitingChargers = new WeakSet();
   let framed = false;
   let previewSent = false;
+
+  function applyCharge() {
+    const { car, viewer } = window;
+    const charger = car?.__charger__;
+    if (!charger?.charge || !charger?.uncharge) return;
+    if (!charger.chargeAnim) {
+      // The cable and body load independently. Keep the renderer's placement callback.
+      if (!waitingChargers.has(charger)) {
+        waitingChargers.add(charger);
+        const onloaded = charger.onloaded;
+        charger.onloaded = function (...args) {
+          onloaded?.apply(this, args);
+          applyCharge();
+        };
+      }
+      return;
+    }
+    const uniforms = charger.lineMaterial?.uniforms;
+    const color = uniforms?.additiveColor?.value;
+    if (!color?.clone || !color.copy || !uniforms.charging) return;
+    if (!chargerStates.has(charger)) {
+      chargerStates.set(charger, { mode: 'off', glow: color.clone(), speed: uniforms.charging.value });
+    }
+    const state = chargerStates.get(charger);
+    if (state.mode === chargeState) return;
+    const connected = chargeState !== 'off';
+    const active = chargeState === 'charging';
+    // Use the official cable geometry without its camera transition, so orbit remains available.
+    if (connected && state.mode === 'off') charger.charge(true);
+    if (!connected) charger.uncharge(true);
+    color.copy(state.glow);
+    if (!active) color.multiplyScalar(0);
+    uniforms.charging.value = active ? state.speed : 0;
+    viewer?.setFPS?.(30, active ? Infinity : 1000, 'mateCharging');
+    state.mode = chargeState;
+  }
+
+  window.addEventListener('message', event => {
+    const mode = event.data?.mateCarModelCharge;
+    if (event.source !== window.parent || event.origin !== params.get('origin') || !chargeModes.has(mode)) return;
+    chargeState = mode;
+    applyCharge();
+  });
 
   function frameCar(centerCamera) {
     const { viewer, car, THREE } = window;
@@ -120,7 +168,7 @@
   function sendPreview() {
     const { scene, renderer, camera } = window.viewer || {};
     const source = renderer?.domElement;
-    if (previewSent || !source?.width || !source.height || !camera) return;
+    if (previewSent || chargeState !== 'off' || !source?.width || !source.height || !camera) return;
     try {
       // Drawing immediately after a render works with preserveDrawingBuffer disabled.
       renderer.render(scene, camera);
@@ -143,6 +191,7 @@
   window.IOSWebview = true;
   window.prompt = (name, detail) => {
     if (name === 'onFirstFrame' || name === 'onFullCarLoaded') {
+      applyCharge();
       applyBackground();
       if (!framed) framed = frameCar(true);
       // An expanded settings panel can push the iframe below the fold, pausing its animation frames.

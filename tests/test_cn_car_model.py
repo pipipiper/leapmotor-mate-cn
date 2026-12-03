@@ -1,5 +1,6 @@
 """The two official ZIPs load in an isolated frame and the Overview can fall back to 2D."""
 import hashlib
+import sqlite3
 from contextlib import nullcontext
 from io import BytesIO
 from urllib.parse import parse_qsl, urlsplit
@@ -43,10 +44,21 @@ def _package(*, works=True, color_code=25, themes=None):
           setDayOrNightImmediately: night => { document.body.dataset.sky = night ? 'night' : 'daytime'; },
         }},
       };
+      const glow = {value: 1, clone() { return {...this}; },
+        copy(other) { this.value = other.value; }, multiplyScalar(factor) { this.value *= factor; }};
+      const charger = {charge() { document.body.dataset.cable = 'shown'; },
+        uncharge() { document.body.dataset.cable = 'hidden'; },
+        lineMaterial: {uniforms: {additiveColor: {value: glow}, charging: {value: .7}}}};
+      window.car = {__charger__: charger};
       const worker = new Worker('./FBX.worker.js');
       const starter = await fetch('./Lafa5_2026/Lafa5_2026_starter_car.fbx');
       if (await starter.text() !== 'starter') throw new Error('missing starter geometry');
-      worker.onmessage = ({data}) => { if (data === 'model') window.prompt('onFullCarLoaded'); };
+      worker.onmessage = ({data}) => {
+        if (data !== 'model') return;
+        window.prompt('onFullCarLoaded');
+        charger.chargeAnim = {};
+        charger.onloaded?.();
+      };
       worker.postMessage('./Lafa5_2026/Lafa5_2026_full_car.fbx');
     };""" if works else "window.newInit = () => { throw new Error('renderer test failure'); };"
     renderer = archive({
@@ -195,6 +207,53 @@ def web_model(tmp_path, monkeypatch):
     monkeypatch.setattr(main.command_client, "get_fresh_signals", lambda _: None)
     with TestClient(main.app) as client:
         yield client, package, calls
+
+
+def test_browser_updates_the_official_charge_effect_without_reloading(web_model):
+    import main
+    from web_in_a_browser import chromium
+
+    client, _, calls = web_model
+    sync_api = pytest.importorskip("playwright.sync_api")
+    pw, browser = chromium(sync_api)
+    try:
+        page = browser.new_page()
+
+        def serve(route):
+            url = route.request.url.removeprefix("http://testserver")
+            response = client.request(route.request.method, url)
+            route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
+
+        def set_charge_state(code):
+            with sqlite3.connect(main.db_reader.DB_PATH) as db:
+                db.execute("UPDATE positions SET market='CN', cn_charge_state=? WHERE vehicle_id=1", (code,))
+
+        page.route("http://testserver/**", serve)
+        set_charge_state(1)
+        page.goto("http://testserver/")
+        page.locator('[data-model-mode="3d"]').click()
+        iframe = page.locator('iframe[data-model-ready]')
+        iframe.evaluate("node => { node.dataset.testIdentity = 'original'; }")
+        body = page.frame_locator('iframe[data-model-ready]').locator('body')
+        sync_api.expect(body).to_have_attribute('data-cable', 'shown')
+        material = 'window.car.__charger__.lineMaterial.uniforms'
+        assert body.evaluate(f"() => {material}.charging.value") == 0.7
+
+        for code, speed, glow, cable in [(6, 0, 0, 'shown'), (1, 0.7, 1, 'shown'), (0, 0, 0, 'hidden')]:
+            set_charge_state(code)
+            page.evaluate("htmx.ajax('GET', 'api/overview-hero', {target: '#hero-body', swap: 'innerHTML'})")
+            page.wait_for_function("code => document.querySelector('[data-model-charge]').dataset.modelCharge"
+                                   " === ({0:'off', 1:'charging', 6:'plugged'})[code]", arg=code)
+            child = iframe.element_handle().content_frame()
+            child.wait_for_function(f"expected => {material}.charging.value === expected", arg=speed)
+            assert body.evaluate(f"() => {material}.additiveColor.value.value") == glow
+            sync_api.expect(body).to_have_attribute('data-cable', cable)
+            sync_api.expect(iframe).to_have_attribute('data-test-identity', 'original')
+
+        assert len(calls) == 1
+    finally:
+        browser.close()
+        pw.stop()
 
 
 def test_ticket_is_issued_only_behind_app_auth(web_model, monkeypatch):

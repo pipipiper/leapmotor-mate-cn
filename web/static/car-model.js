@@ -25,6 +25,7 @@
   let backgroundLabels = {};
   let applied = original;
   let previewKey;
+  let chargeState = 'off';
   let wants3D = false;
   let geometryDatabase;
   const geometryByFrame = new WeakMap();
@@ -227,6 +228,11 @@
     selectMode(true);
     status.textContent = '';
     updateAppearance(applied);
+    updateCharge(frame);
+  }
+
+  function updateCharge(viewer) {
+    viewer?.contentWindow?.postMessage({ mateCarModelCharge: chargeState }, '*');
   }
 
   function fail() {
@@ -277,6 +283,7 @@
         updateAppearance(request.selection);
       }
       const params = new URLSearchParams({ origin: location.origin });
+      if (chargeState !== 'off') params.set('charge', chargeState);
       if (geometry && Object.keys(geometry).length) params.set('geometry', '1');
       if (variant) params.set('variant', variant);
       if (paint) params.set('paint', paint);
@@ -316,7 +323,16 @@
     const stage = hero.querySelector('[data-model-vehicle]');
     const current = stage?.dataset.modelVehicle;
     const key = stage?.dataset.modelPreviewKey;
-    if (current === vehicleId && key === previewKey) return;
+    const nextCharge = stage?.dataset.modelCharge || 'off';
+    const chargeChanged = nextCharge !== chargeState;
+    chargeState = nextCharge;
+    if (current === vehicleId && key === previewKey) {
+      if (chargeChanged) {
+        updateCharge(frame);
+        updateCharge(load?.frame);
+      }
+      return;
+    }
     vehicleId = current;
     previewKey = key;
     finishLoading();
