@@ -113,13 +113,12 @@ def test_the_latest_status_is_the_chosen_cars(tmp_path, monkeypatch):
 
 
 def test_the_badge_becomes_a_picker_only_from_the_second_car():
-    """One car has to render byte-identically to what every install shows today — that is what
-    makes this shippable before anybody has two cars."""
+    """A single car has a plain badge with its display name."""
     import pathlib
     base = (pathlib.Path(__file__).parents[1] / "web" / "templates" / "base.html").read_text()
     assert "{% if vehicles and vehicles|length > 1 %}" in base
     assert 'hx-post="api/select-vehicle"' in base
-    assert '<span class="text-xs text-slate-400">{{ vehicle.car_type }}' in base, \
+    assert '<span class="text-xs text-slate-400">{{ display_model(vehicle.car_type) }}' in base, \
         "the plain badge is still there for the single-car case"
 
 

@@ -33,12 +33,10 @@ def test_the_hook_is_on_the_cell_that_opens_the_drawer():
     """Not merely present somewhere in the file — on the element that is actually clicked.
     The empty days are <div>s with no handler and must not be selectable."""
     for p in CALENDARS:
-        for line in p.read_text().splitlines():
-            if "cal-day" in line:
-                assert "aspect-square" in line, f"{p.name}: cal-day is not on the day cell"
-                break
-        else:
-            raise AssertionError(f"{p.name}: no cal-day at all")
+        opening_tags = re.findall(r'<[a-z]+\b[^>]*\bclass="[^"]*\bcal-day\b[^"]*"[^>]*>', p.read_text())
+        assert opening_tags, f"{p.name}: no cal-day at all"
+        for cell in opening_tags:
+            assert cell.startswith('<button ') and '/calendar/day?' in cell and '-day-drawer"' in cell, p.name
 
 
 def test_a_day_cell_replaces_the_request_its_drawer_is_still_waiting_for():

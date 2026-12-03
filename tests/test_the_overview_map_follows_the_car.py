@@ -91,7 +91,7 @@ def test_a_first_poll_without_a_fix_is_not_a_position(mate):
     pdb, client = mate
     _position(pdb, 0.0, 0.0)
     assert _served(client)["lat"] is None
-    assert '<div id="map-box" style="display:none">' in client.get("/").text
+    assert re.search(r'<div id="map-box"[^>]*\bstyle="display:none"', client.get("/").text)
     _position(pdb, 52.40, 16.90)
     assert (_served(client)["lat"], _served(client)["lon"]) == (52.40, 16.90)
 
@@ -136,7 +136,7 @@ def test_with_no_position_the_placeholder_shows_and_the_map_waits_for_one(mate):
     """The map is created by the first position that arrives, so a fresh install needs no reload."""
     _, client = mate
     html = client.get("/").text
-    assert '<div id="map-box" style="display:none">' in html
+    assert re.search(r'<div id="map-box"[^>]*\bstyle="display:none"', html)
     assert '<div id="map-empty">' in html
     assert _drawn(html)["lat"] is None
 

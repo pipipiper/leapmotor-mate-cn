@@ -116,12 +116,10 @@ def test_a_b10_owner_still_reads_b10(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("car_type", ["B10", "C10", "T03", "B05", "C16"])
 def test_every_model_reads_its_own_name(tmp_path, monkeypatch, car_type):
-    """Not a list Mate keeps: the sentence prints `vehicles.car_type` verbatim, which is whatever
-    the cloud reported for that VIN (uppercased on the way in). The four models Mate ships packs
-    for are here, and one it has never heard of — a car released after this build must name itself
-    correctly too, without a release. Nothing in this path maps or whitelists a model."""
+    """Use the familiar model name when configured and the reported model code otherwise."""
     body = _render(tmp_path, monkeypatch, car_type=car_type)
-    assert f"{car_type} " in body
+    name = {"B05": "Lafa5"}.get(car_type, car_type)
+    assert f"{name} " in body
     for other in ("B10", "C10", "T03", "B05"):
         if other != car_type:
             assert other not in body, f"a {car_type} was told about a {other}"

@@ -122,25 +122,27 @@ def test_on_a_phone_the_line_wraps_and_its_buttons_stay_on_the_card(mate):
         page = _open(browser, url, 3, width=390)
         assert "Ionity Area di Servizio · " + ", ".join(_LONG) in page.locator("#loc-3").inner_text().replace("\n", " ")
         line = page.evaluate(_LINE, 3)
-        assert line == {"texts": 1, "whole": True, "buttons": [True, True]}, line
+        assert line == {"texts": 1, "whole": True, "buttons": [True]}, line
     finally:
         browser.close()
         pw.stop()
 
 
-def test_on_a_phone_a_warning_leaves_the_name_whole(mate):
-    """An OCM id typed into ✏️ without the OCM key answers with a warning, and nothing is written."""
+def test_on_a_phone_a_manual_name_wraps_without_clipping_the_address(mate):
+    """The pencil saves a local name, including names without spaces."""
     url, _ = mate
     pw, browser = chromium(sync_api)
     try:
         page = _open(browser, url, 3, width=390)
         page.locator("#loc-3 button", has_text="✏").click()
-        page.locator("#loc-manual-3 input").fill("OCM-123456")
+        name = "ParksideChargingStation" * 7
+        page.locator("#loc-manual-3 input").fill(name)
         page.locator("#loc-manual-3 input").press("Enter")
-        page.locator("#loc-3 .text-amber-400").wait_for()
+        sync_api.expect(page.locator("#loc-3")).to_contain_text(name)
+        sync_api.expect(page.locator("#loc-3")).to_contain_text(_LONG[0])
         page.locator("#loc-manual-3").wait_for(state="hidden")      # htmx settled: the form has its new classes
         line = page.evaluate(_LINE, 3)
-        assert line == {"texts": 2, "whole": True, "buttons": [True, True]}, line
+        assert line == {"texts": 1, "whole": True, "buttons": [True]}, line
     finally:
         browser.close()
         pw.stop()
@@ -164,7 +166,7 @@ def test_on_a_phone_why_the_compass_brought_no_address_has_a_row_of_its_own(mate
         page.wait_for_function("() => !document.querySelector('#loc-4').matches('.htmx-swapping, .htmx-settling')")
         assert "Asking Nominatim failed: " in page.locator("#loc-4 [data-place-lookup-said]").inner_text()
         line = page.evaluate(_LINE, 4)
-        assert line == {"texts": 2, "whole": True, "buttons": [True, True, True]}, line
+        assert line == {"texts": 2, "whole": True, "buttons": [True, True]}, line
         assert page.evaluate(_BELOW, 4)
     finally:
         browser.close()

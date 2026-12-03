@@ -58,6 +58,7 @@ def test_a_tooltip_closes_when_a_refresh_replaces_its_element(mate):
     try:
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         assert page.goto(mate + "/").status == 200
+        page.locator("#link-pill summary").click()
         node = page.locator("#link-pill [tabindex][data-tip]").first
         node.hover()
         assert page.evaluate(_TIP)["shown"] is True

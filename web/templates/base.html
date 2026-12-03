@@ -1098,6 +1098,7 @@
   // Deliberately ADDITIVE: it never replaces the target's contents, because a failed month-nav
   // must not wipe the month you are already reading. One strip, under the block that failed.
   (function () {
+    var errors = new WeakMap();
     // A 400 that carries HTML is a REFUSAL the server wrote for that place — "✗ the times must stay
     // inside…" for a form's message slot — not a block that failed to load. htmx would drop it, and
     // the strip below would say "did not load" with a Retry that sends the same refused values again
@@ -1117,7 +1118,7 @@
       var tgt = d.target || d.elt;
       if (!tgt || !tgt.parentElement || tgt === document.body) return;
       var host = tgt.parentElement;
-      var old = host.querySelector(':scope > .lm-load-error');
+      var old = errors.get(tgt);
       if (old) old.remove();
       var box = document.createElement('div');
       box.className = 'lm-load-error mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-xs';
@@ -1131,13 +1132,14 @@
       btn.className = 'font-medium underline underline-offset-2 hover:text-white';
       btn.addEventListener('click', function () {
         box.remove();
+        errors.delete(tgt);
         var rc = d.requestConfig;
         if (!rc) { location.reload(); return; }
         htmx.ajax(rc.verb, rc.path, {
           source: d.elt, target: tgt, swap: tgt.getAttribute('hx-swap') || 'innerHTML'
         }).catch(function () {});   // rejected when the retry is aborted, times out or fails to send: every one of
       });                           // those is an htmx event the listeners above already act on
-      box.lmFor = tgt;
+      errors.set(tgt, box);
       box.appendChild(msg);
       box.appendChild(btn);
       host.insertBefore(box, tgt.nextSibling);
@@ -1148,15 +1150,18 @@
     // there: a block that refreshes itself asks for what failed again, and keeps its strip until it answers.
     document.body.addEventListener('htmx:beforeRequest', function (e) {
       if (!/-day-drawer$/.test(e.detail.target && e.detail.target.id)) return;
-      var host = e.detail.target.parentElement;
-      var old = host && host.querySelector(':scope > .lm-load-error');
-      if (old && old.lmFor === e.detail.target) old.remove();
+      var old = errors.get(e.detail.target);
+      if (old) old.remove();
+      errors.delete(e.detail.target);
     });
     // A later success on the same block clears the strip: no stale complaint left behind.
     document.body.addEventListener('htmx:afterSwap', function (e) {
-      var host = e.target && e.target.parentElement;
-      var old = host && host.querySelector(':scope > .lm-load-error');
-      if (old) old.remove();
+      var target = e.detail.target;
+      var old = errors.get(target);
+      if (old && e.detail.xhr.status < 400) {
+        old.remove();
+        errors.delete(target);
+      }
     });
   })();
   </script>

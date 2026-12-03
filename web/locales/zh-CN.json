@@ -1608,7 +1608,7 @@
     "charge_limit_desc_simple": "车辆充电计划停止时的电量百分比。在此车型上，官方 App 会将其显示为充电上限",
     "charges_undated_help": "手动输入的充电记录若没有可识别的日期，不会归入日历月份。点开可修正日期或删除。",
     "charges_undated_title": "Mate 无法读取日期的充电记录",
-    "elevation_enable_desc": "行程结束几分钟后，会将 GPS 轨迹发送至 Open-Meteo 以获取海拔曲线、累计爬升/下降及车外温度。关闭后不会自动发送；在行程页面点击“计算高程”仍可按需查询。",
+    "elevation_enable_desc": "行程结束几分钟后，会将 GPS 轨迹发送至 Open-Meteo 以获取海拔曲线、累计爬升/下降及车外温度。关闭后不会自动发送。如需手动查询，请在行程页面点击“查询海拔”。",
     "elevation_enable_title": "海拔与行程温度",
     "lang_cs": "Čeština",
     "manual_charge_bad_date": "无法读取此日期：请检查年份",

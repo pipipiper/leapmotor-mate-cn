@@ -84,18 +84,15 @@ def test_the_old_two_answers_still_mean_what_they_meant(typed):
     assert _type_of(typed) == ("FAST", "DC")
 
 
-def test_both_forms_offer_the_same_five_types(typed):
-    """The handler can only keep a type the form can send, so the selectors are half the fix — and
-    a test on the handler alone would pass over a page that still offers two. Read from the PAGE
-    Mate serves, not from the template source: the options are built in a loop now, and markup that
-    looks right can still render wrong."""
+def test_the_edit_form_offers_all_five_types(typed):
+    """The existing local record must offer all types when opened for editing."""
     import re
     pytest.importorskip("httpx", reason="Starlette's TestClient is built on httpx")
     pytest.importorskip("fastapi")
     import main
     from starlette.testclient import TestClient
     db_reader.set_setting("setup_complete", "1")
-    html = TestClient(main.app).get("/charges").text
+    html = TestClient(main.app).get("/charges?highlight=1").text
     selects = re.findall(r'<select name="charge_type".*?</select>', html, re.S)
     assert selects, "no charge-type selector on the Charges page"
     for block in selects:

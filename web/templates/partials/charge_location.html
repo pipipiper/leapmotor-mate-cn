@@ -5,13 +5,13 @@
 {% set said = lookup and (lookup.failed or lookup.none) %}
 <div id="loc-{{ charge.id }}" class="charge-location"{% if loc_oob %} hx-swap-oob="true"{% endif %} style="display:flex;align-items:center;gap:5px;min-height:15px{% if said %};flex-wrap:wrap{% endif %}">
   {% if charge.location_name %}
-  <span class="text-[11px] text-slate-400">📍 {{ charge.location_name }}
+  <span class="min-w-0 text-[11px] text-slate-400" style="overflow-wrap:anywhere">📍 {{ charge.location_name }}
     {%- if charge.location_url %} <a href="{{ charge.location_url }}" target="_blank" rel="noopener noreferrer"
        title="{{ t('nav_charger_view_source') }}" class="text-slate-500 hover:text-brand"
        style="text-decoration:none">🔗</a>{% endif %}
     {%- if charge.address %} <span class="text-slate-500"{% if charge.address_osm %} data-address-osm{% endif %}>· {{ charge.address }}</span>{% endif %}</span>
   {% elif charge.place and not charge.charging_place_name %}
-  <span class="text-[11px] text-slate-400"{% if charge.place_osm %} data-address-osm{% endif %}>📍 {{ place_name(charge.place, charge.place_charging) }}</span>
+  <span class="min-w-0 text-[11px] text-slate-400" style="overflow-wrap:anywhere"{% if charge.place_osm %} data-address-osm{% endif %}>📍 {{ place_name(charge.place, charge.place_charging) }}</span>
   {% endif %}
   {# The lookup answered, with nothing. Two different things to say: a charge that already had a
      name keeps it (and needs to be told so, or the unchanged line reads as a button that did
@@ -23,7 +23,7 @@
           hx-post="api/charges/{{ charge.id }}/address"
           hx-target="#loc-{{ charge.id }}" hx-swap="outerHTML"
           hx-disabled-elt="this"
-          class="text-slate-500 hover:text-brand disabled:opacity-40"
+          class="shrink-0 text-slate-500 hover:text-brand disabled:opacity-40"
           style="background:none;border:none;cursor:pointer;padding:0;font-size:11px;line-height:1">
     <span class="htmx-indicator">⏳</span><span>🧭</span>
   </button>
@@ -41,7 +41,7 @@
      as the type-selector menu above and the add-charge form on this page. #}
   <button type="button" title="{{ t('charger_locator_manual_hint') }}"
           onclick="var f=document.getElementById('loc-manual-{{ charge.id }}');f.classList.toggle('hidden');f.classList.toggle('flex');if(!f.classList.contains('hidden'))f.querySelector('input').focus()"
-          class="text-slate-500 hover:text-brand"
+          class="shrink-0 text-slate-500 hover:text-brand"
           style="background:none;border:none;cursor:pointer;padding:0;font-size:11px;line-height:1">✏</button>
   <form id="loc-manual-{{ charge.id }}" class="hidden items-center" style="gap:4px"
         hx-post="api/charges/{{ charge.id }}/locate/manual"
